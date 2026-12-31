@@ -148,8 +148,9 @@ final class ScreenKeys {
 
     /** In the colours and the language of now. */
     void color() {
-        done.setBackground(MaterialYou.ripple(getContext(), getContext().getColor(R.color.accent), dp(20)));
-        done.setTextColor(getContext().getColor(R.color.on_accent));
+        Context ctx = frame.getContext();
+        done.setBackground(MaterialYou.ripple(ctx, ctx.getColor(R.color.accent), dp(20)));
+        done.setTextColor(ctx.getColor(R.color.on_accent));
         done.setText(R.string.screen_keys_done);
         for (Key k : keys) k.color();
         gamepad.color();
