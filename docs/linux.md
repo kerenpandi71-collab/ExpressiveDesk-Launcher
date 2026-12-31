@@ -31,7 +31,7 @@ code that a program makes or unpacks while it runs. None of what was tried does 
 
 ## The desktop
 
-![The Windows desktop with File Explorer in a window on Ubuntu](../site/static/images/linux.jpg)
+![The Windows desktop with File Explorer in a window on Ubuntu](assets/linux.jpg)
 
 Unpack the archive and start `pocketnt-desktop`. The first time it asks for the language of Windows and whether you accept Microsoft's terms, then
 downloads and installs Windows with Microsoft Edge.

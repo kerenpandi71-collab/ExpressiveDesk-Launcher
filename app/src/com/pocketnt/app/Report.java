@@ -51,7 +51,7 @@ import java.util.regex.Pattern;
  * out.
  */
 final class Report {
-    private static final String NEW_ISSUE = "https://github.com/everettjf/PocketNT/issues/new";
+    private static final String NEW_ISSUE = "https://github.com/kerenpandi71-collab/ExpressiveDesk-Launcher/issues/new";
     private static final int HEAD = 6000, KEY = 12000, TAIL = 14000;  // of the log; GitHub takes 65536 characters
     private static final int MOST = 3 << 20;  // of a log in the file, from its beginning and from its end; GitHub takes 25 MB
     private static final String FOLDER = WindowsImage.FOLDER;

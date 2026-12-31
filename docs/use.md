@@ -34,7 +34,7 @@ bars, and the second opens the keyboard. With a keyboard connected, Back leaves 
 each to where you want it, and tap it for another size. Then a key is down for as long as a finger is on it, and several work at once, also together with
 the virtual mouse. They are hidden while the menu or the keyboard is there. Choose *Keys on the screen* again for others, or to hide them.
 
-![File Explorer on a Pixel 10 Pro](../site/static/images/explorer.jpg)
+![File Explorer on a Pixel 10 Pro](assets/explorer.jpg)
 
 ## Mouse
 
@@ -154,7 +154,7 @@ save files there as well. What is in `C:\Windows` can only be read.
 
 Start searches: type a program's name, in English or in the language of Windows. Its power button shuts Windows down or restarts it.
 
-![The Start menu](../site/static/images/start.jpg)
+![The Start menu](assets/start.jpg)
 
 Windows keeps running when you leave the app. The notification leads back to it, or turns it off.
 
@@ -163,7 +163,7 @@ Windows keeps running when you leave the app. The notification leads back to it,
 The desktop takes the size of its window, also on another display. With a keyboard: Alt+Tab, Ctrl+Shift+Esc, and the Windows key with E,
 R, D, M, S, N, Tab and the arrows. Android may keep the Windows key for itself.
 
-![The window switcher](../site/static/images/switcher.jpg)
+![The window switcher](assets/switcher.jpg)
 
 ## When Android ends Windows
 

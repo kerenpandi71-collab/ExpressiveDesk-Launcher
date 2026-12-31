@@ -23,7 +23,7 @@ is for you to find out. In particular, **it is not settled whether they cover us
 
 ## The app
 
-![The Windows desktop with File Explorer and Task Manager in a window on a Mac; the desktop around it is drawn](../site/static/images/mac.jpg)
+![The Windows desktop with File Explorer and Task Manager in a window on a Mac; the desktop around it is drawn](assets/mac.jpg)
 
 Unpack the archive, move `PocketNT.app` to your programs and open it. The first time it asks for the language of Windows and whether you accept Microsoft's terms, then downloads and installs Windows.
 A download that was interrupted goes on where it stopped. Windows is in `~/Library/Application Support/PocketNT/windows.img`.
