@@ -44,7 +44,8 @@ Rect button_rect(Window* w, u32 hit) {
     i32 f = frame_size(w), x = w->rect().right - f, y = w->rect().top + f;
     i32 n = hit == 20 ? 0 : hit == 9 ? 1 : 2;
     if (n && !(s & (WS_MAXIMIZEBOX | WS_MINIMIZEBOX))) return Rect{};
-    return in_frame(w, Rect{x - bw * (n + 1), y, x - bw * n, y + dp(23)});
+    const bool floating = !w->child() && !(s & (WS_MINIMIZE | WS_MAXIMIZE)) && !w->view_w && !w->layered && !w->has_shape;
+    return in_frame(w, Rect{x - bw * (n + 1), floating ? w->rect().top + 1 : y, x - bw * n, y + dp(23)});
 }
 
 // WM_NCHITTEST for a point in screen coordinates.
@@ -563,6 +564,8 @@ NTSYS(NtUserMessageCall) {
     u64 wp = c.arg(2), lp = c.arg(3), result_info = c.arg(4);
     u32 type = c.arg32(5);
     bool ansi = c.arg32(6) != 0;
+    // What SendMessage and SendMessageTimeout send to HWND_BROADCAST comes as this type, to the desktop's window.
+    if (type == 0x2B2 && hwnd == desktop()->hwnd) hwnd = 0xFFFF, type = 0x2B3;
     // SendMessageTimeout's {u32 flags, timeout; u64 done@8, result@0x10}
     u32 timeout = 0;
     bool unless_hung = false;

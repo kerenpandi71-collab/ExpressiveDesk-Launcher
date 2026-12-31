@@ -201,12 +201,19 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 | `pace`, `pace_gpu` | Programs that present with a sync interval, in a window and to DirectComposition, draw as many frames as the display shows, and slower ones no fewer than they can: with WARP, and with the GPU |
 | `signed` | Windows' own files are signed: their catalogs, and the database that finds the right one |
 | `layouts` | What the keys of 15 keyboard layouts type, with Shift, AltGr, Caps Lock and accents |
-| `direction` | Editors receive distinct left and right Shift scan codes and key states with Ctrl, and the keyboard stays the same |
-| `langswitch` | Alt+Shift changes the keyboard language and optional Ctrl+Shift cycles keyboards within a language. The focused window hears `WM_INPUTLANGCHANGE` |
+| `direction` | With the Ctrl+Shift switch off, editors receive distinct left and right Shift scan codes and key states with Ctrl, and the keyboard stays the same |
+| `langswitch` | Alt+Shift changes the keyboard language and Ctrl+Right Shift / Ctrl+Left Shift go to the next / previous keyboard. The focused window hears `WM_INPUTLANGCHANGE` |
 | `modes` | Screens of another size: the list, and going there and back through GDI, DirectDraw, Direct3D 9 (32 and 16 bits) and DXGI |
 | `clock` | The performance counter and the precise times, against each other and across threads. `clock.exe x` also measures what asking costs |
 | `timer` | The frequency that the processor says is the one that Windows says, whichever core a program runs on, and locks hold that many threads fight for, as ntdll counts on that frequency there |
 | `sound` | Playing by WASAPI, waveOut, DirectSound and Media Foundation, and what comes out |
+| `wavenames` | A wave device says which audio endpoint it is, as `waveOutMessage` and `waveInMessage` ask |
+| `speech` | Windows speaks a text aloud |
+| `shortdib` | Bitmaps with less memory than their headers say |
+| `stackend` | The end of a stack is an exception that programs can handle |
+| `nesting` | Messages from the kernel inside each other, 60 deep |
+| `fixeddll` | A DLL that can be at one address only gets it |
+| `resample` | Sound at another rate than the device's: a tone comes out as loud as it went in, and no other tone with it |
 | `forms` | A WinForms and a WPF window, compiled on the device: controls act, pixels are right |
 | `msi` | A package made on the device, with a part for 32-bit programs, is installed and removed, also as a program opens it |
 | `changes` | Directory change notifications, file attributes and times |
@@ -227,6 +234,7 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 | `textscale` | Text under a world transform that enlarges, as Qt draws it |
 | `owners` | Whose the folders of Windows are, and what users may do there |
 | `folders` | The folders every Windows has are there: the common files, the public ones, the user's |
+| `records` | OLE DB and ADO are there: a table in memory gets three records and sorts them |
 | `packet` | Characters that no key stands for |
 | `typing` | What Android's keyboard types reaches a program with a low-level keyboard hook, as Remote Desktop is, as keys with scan codes |
 | `scrolling` | What a window's scroll bars tell programs, and the list of its properties |
@@ -250,8 +258,10 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 | `addresses` | Code runs at every address below 4 GB that a program can have it at, in 32-bit programs too |
 | `resources` | Files opened only for their resources, also those for another processor, in 32-bit programs too |
 | `threads` | Suspending, inspecting, redirecting and ending threads |
+| `signals` | Signals while hundreds of threads wait for something else: none is lost, who waits longest is first, and they are as quick as without |
 | `newapc` | APCs for a thread that has just been made run before its own routine |
 | `killed` | Threads are terminated while their code is being translated, and new code still runs |
+| `readback` | x64 code that reads after it has written does not wait for the write, unless the processor is too old for that |
 | `threadends` | Threads leave no memory behind, whichever way they end, so that a 32-bit program does not run out of room for new ones |
 | `earlystop` | Threads can be suspended and looked at from their first moment on, while the processors are busy |
 | `firsthand` | A program that hears of every exception first, as Java does, hears of none from Windows' own libraries |
@@ -275,12 +285,15 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 | `setcursor` | A program moves the mouse: the window there hears of it, once, and a game that keeps it in the middle is not told without end; a timer and a letter say where the mouse is, and a tooltip comes |
 | `times` | The processor time of processes, threads and jobs, also of those that have ended |
 | `maximize` | `SC_MAXIMIZE` sent to a hidden window, with and without the maximized style |
+| `todesktop` | A hidden child moved to the desktop with `SetParent`: it and the windows raised after it stay behind the topmost ones |
+| `reframe` | A frame that changed: only the frame is painted again, and what is in it where the client area became another one, the program asks for it (`WVR_REDRAW`) or the window has another shape |
 | `style` | The visual style is there when the user is logged on before it is loaded |
 | `themedparts` | A part of a themed frame looks as it does in the whole one: a group box that leaves its text out, a button, the page of a tab |
 | `protect` | Data protected as the first thing in a session, when `lsass.exe` is only starting |
 | `dpi` | What programs are told on a screen with 192 DPI, also those that free user32 and load it again |
 | `look` | What windows and controls look like; pictures stretched and scrolled; regions of polygons |
 | `datagrams` | Datagrams that come at once wait until the program reads them; asking for a socket's events again and again slows nothing down |
+| `refused` | Datagrams to a place where nobody listens: a receive says so, and nothing if the program has turned that off; sends go on |
 
 ```bash
 ./scripts/test_gpu.sh

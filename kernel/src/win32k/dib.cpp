@@ -64,7 +64,8 @@ bool parse(u64 info, u32 usage, Dib& d) {
         d.height = -d.height;
         d.bottom_up = false;
     }
-    if (d.width <= 0 || d.width > 32768 || d.height > 32768 || !d.bpp) return false;
+    if (d.width <= 0 || d.height < 0 || d.width > 0x100000 || d.height > 0x100000 || !d.bpp) return false;
+    if (u64(d.width) * u64(d.height) > u64(32768) * 32768) return false;
     d.stride = (u32(d.width) * d.bpp + 31) / 32 * 4;
     for (u32 i = 0; i < d.ncolors; ++i) {
         u32 px;
@@ -458,7 +459,7 @@ NTSYS(NtGdiCreateDIBitmapInternal) {
     }
     if (!b) {
         h = std::abs(h);
-        if (w <= 0 || h <= 0 || w > 16384 || h > 16384) return 0;
+        if (!bitmap_fits(w, h)) return 0;
         b = std::make_shared<Bitmap>();
         b->width = w;
         b->height = h;
@@ -545,6 +546,10 @@ NTSYS(NtGdiGetDIBitsInternal) {
     *gp<u32>(info + 20) = d.stride * u32(d.height);
     u32 start = c.arg32(2), scans = c.arg32(3), n = 0;
     if (!bits) return static_cast<u64>(b->height);
+    // No more than the program says it has room for, whatever it asks for: its heap comes behind that.
+    const u32 room = static_cast<u32>(d.height) > start ? static_cast<u32>(d.height) - start : 0;
+    scans = std::min(scans, room);
+    if (const u32 most = c.arg32(7); most && d.stride) scans = std::min(scans, most / d.stride);
     std::vector<u32> line(static_cast<size_t>(std::max(d.width, b->width)), 0);
     for (; n < scans && start + n < static_cast<u32>(b->height); ++n) {
         i32 y = d.bottom_up ? b->height - 1 - i32(start + n) : i32(start + n);

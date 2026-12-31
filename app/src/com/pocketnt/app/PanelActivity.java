@@ -52,7 +52,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private LinearLayout front, more;  // the pages of the bar: what everyone needs, and the rest
     private MouseDock mouseDock;
     private ScreenKeys screenKeys;
-    private boolean keyboardShown;
+    boolean keyboardShown;  // Android's
     protected final Handler main = new Handler(Looper.getMainLooper());
     private boolean shown;
     private static boolean keepsCrashes;
@@ -716,10 +716,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             placeShortcuts(sideCamera);
         });
         dock.setVisibility(View.GONE);
-        screenKeys = new ScreenKeys(frame, panel);
+        screenKeys = new ScreenKeys(frame, panel, () -> session.gamepads());
 
         panel.onKeyboard(height -> {
-            if (height > 0 && !soft.hasFocus()) soft.close();
+            if (height > 0 && !soft.hasFocus()) soft.giveWay();
+            if (height == 0 && keyboardShown) soft.release();
             keys.setVisibility(height > 0 ? View.VISIBLE : View.GONE);
             keys.setTranslationY(-height - clear.bottom);  // upright, the panel ends above Android's own bar
             keyboardShown = height > 0;

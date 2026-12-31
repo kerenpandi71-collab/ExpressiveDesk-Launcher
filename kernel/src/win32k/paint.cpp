@@ -70,6 +70,14 @@ void invalidate(Window* w, const Rect* r, bool erase, bool children) {
     q.notify(0x20 /*QS_PAINT*/);
 }
 
+void frame_changed(Window* w) {
+    if (!w->tid) return;
+    w->ncpaint = true;
+    Queue& q = queue_of(w->tid);
+    q.paint_pending = true;
+    q.notify(0x20 /*QS_PAINT*/);
+}
+
 // A window that does not clip its children draws over them, so they have to be drawn after it.
 void repaint_children(Window* w, const Rect& area) {
     if ((w->style() & WS_CLIPCHILDREN) || area.empty()) return;
@@ -210,7 +218,12 @@ void draw_glass(Painter& p, Window* w) {
     p.fill(Rect{r.right - 1, r.top, r.right, r.bottom}, line);
     p.fill(Rect{r.left, r.bottom - 1, r.right, r.bottom}, line);
     if (mirrored(w)) p.mirror(r);
-    if ((w->style() & WS_CAPTION) == WS_CAPTION) caption_buttons(p, w, r.right - dp(8), r.top + dp(8), dp(22));
+    // Use the same visible sizing margin and hit bounds as a standard caption.
+    const Rect close = in_frame(w, button_rect(w, 20));
+    if (!close.empty()) {
+        const bool floating = close.top == r.top + 1;
+        caption_buttons(p, w, close.right, close.top, floating ? close.height() : dp(22), floating);
+    }
     p.flip = false;
 }
 
@@ -515,6 +528,17 @@ static void scrolled(Window* w, const Rects& fresh) {
 
 // A part of w may have been painted last: whether that, or what it is in, is whole again.
 void painted(Window* w) {
+    // The shell hosts the navigation band one border below its container's
+    // top. The host erases this exposed strip with the light window brush.
+    if (w && w->cls && w->cls->name == u"WorkerW" && w->child() && w->top()->dark && really_visible(w)) {
+        const Rect host = w->client();
+        for (Window* band = w->first_child(); band; band = band->next()) {
+            if (!band->visible() || !band->cls || band->cls->name != u"ReBarWindow32") continue;
+            const Rect b = band->rect();
+            if (b.top > host.top && b.top <= host.top + dp(1) && b.bottom >= host.bottom)
+                Painter(w, false).fill(intersect(host, Rect{b.left, host.top, b.right, b.top}), 0x202020);
+        }
+    }
     for (; w && w != desktop(); w = w->parent()) {
         if (!w->paint_by) continue;
         bool whole = !w->painting && w->update.empty();

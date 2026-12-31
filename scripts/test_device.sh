@@ -102,6 +102,7 @@ if command -v zig >/dev/null; then
     guest messagepos -luser32
     guest automation -lole32 -loleaut32 -luser32
     guest msgwait -luser32
+    guest signals -luser32
     guest threads -lgdi32 -luser32
     guest newapc
     guest killed
@@ -110,7 +111,7 @@ if command -v zig >/dev/null; then
     guest known -luser32 tests/guest/src/known.rc
     guest sharing
     guest shorter
-    guest assemblies
+    guest assemblies tests/guest/src/assemblies.rc
     guest regfree -lole32 -loleaut32 -luuid tests/guest/src/regfree.rc
     guest hotkeys -luser32
     guest idle -luser32
@@ -129,9 +130,11 @@ if command -v zig >/dev/null; then
     guest terminal -Wl,--subsystem,windows
     guest openmsi -lshell32
     guest closing -luser32
+    guest minimized -luser32 -municode
     guest classmodule -luser32
     guest unmoved -luser32
     guest menubox -luser32 -lgdi32
+    guest windowshape -luser32 -lgdi32 -municode
     guest framecaption -luser32 -lgdi32
     guest look -lgdi32 -luser32
     guest dpi -lgdi32 -luser32
@@ -151,7 +154,7 @@ if command -v zig >/dev/null; then
     guest extendview
     guest handedpipe -municode
     guest codedata
-    guest dibs -luser32 -lgdi32
+    guest dibs -luser32 -lgdi32 -lcomctl32
     guest gpu -ld3d11 -ld3dcompiler_47 -ldxguid
     guest profile -luserenv -ladvapi32
     guest answers -lws2_32 -luser32 -lgdi32 -lpdh -lntdll
@@ -184,9 +187,12 @@ if command -v zig >/dev/null; then
     guest hung -luser32 -lshell32
     guest iconplaces -luser32 -lshell32 -lole32 -luuid -ladvapi32
     guest awake -lpowrprof
+    guest shutdownlevel
     guest powersettings -lpowrprof
     guest fibers
     guest stackroom -lntdll
+    guest ownguard
+    guest knowndll
     guest addresses
     guest pieces
     guest unanswered -lrpcrt4
@@ -194,6 +200,7 @@ if command -v zig >/dev/null; then
     guest clrhost
     guest connections -lws2_32 -lmswsock -liphlpapi -lsetupapi -lcfgmgr32
     guest datagrams -lws2_32
+    guest refused -lws2_32
     guest networks -lws2_32 -liphlpapi
     guest devices -lsetupapi -lcfgmgr32 -ladvapi32 -luser32
     guest consoleio
@@ -214,9 +221,12 @@ if command -v zig >/dev/null; then
     guest poweroff -lntdll  # ends the tests that start the desktop
     guest owners -ladvapi32
     guest family -luser32
+    guest todesktop -luser32
+    guest reframe -luser32 -lgdi32
     guest layers -luser32 -lgdi32
     guest menuvisuals -ld3d11 -ldxgi -ldcomp -lgdi32 -luser32
     guest folders -lshell32 -lole32 -luuid
+    guest records -lole32 -loleaut32 -luuid
     guest contexts -luser32
     guest packet -luser32
     guest typing -luser32
@@ -240,8 +250,16 @@ if command -v zig >/dev/null; then
     guest textures -ld3d11 -ldxgi -ldxguid
     guest rows -ld3d11
     guest sound -lole32 -lwinmm -luser32 -lmf -lmfplat -lmfuuid -ldsound -ldxguid -luuid
+    guest wavenames -lole32 -lwinmm
+    guest speech -lole32 -luuid
+    guest fixeddll
+    guest nesting -luser32
+    guest stackend -fms-extensions -Wno-infinite-recursion
+    guest shortdib -lgdi32 -luser32
+    guest resample
     cpu=x86_64 dir=build/guest/x64 guest x64 -lole32 -lopengl32 -lgdi32 -luser32 -fexceptions  # always for x64
     cpu=x86_64 dir=build/guest/x64 guest splitlock  # always for x64
+    cpu=x86_64 dir=build/guest/x64 guest readback  # always for x64
     for v in a:1:0x300000 b:2:64; do  # its two libraries; not built again while another of these scripts reads them
         IFS=: read -r l value room <<<"$v"
         [ tests/guest/src/x64dll.c -nt build/guest/x64/x64$l.dll ] && built build/guest/x64/x64$l.dll zig cc -target x86_64-windows-gnu -O1 -s -w -shared -DVALUE=$value -DROOM=$room tests/guest/src/x64dll.c
