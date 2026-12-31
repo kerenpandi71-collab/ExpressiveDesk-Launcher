@@ -205,6 +205,7 @@ public final class MainActivity extends PanelActivity {
         bar = null;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(setup.view());
+        MaterialYou.bars(this, MaterialYou.dark(this));
         if (reimport) setup.importTar();
     }
 

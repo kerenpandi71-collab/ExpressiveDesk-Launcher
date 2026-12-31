@@ -262,7 +262,7 @@ final class VulkanDrivers {
         if (lastFallback != null) {
             TextView warn = new TextView(a);
             warn.setText(a.getString(R.string.driver_fallback_notice, lastFallback));
-            warn.setTextColor(0xFFD97706);
+            warn.setTextColor(a.getColor(R.color.warning));
             warn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             warn.setPadding(0, 0, 0, Math.round(10 * d));
             listBox.addView(warn);
@@ -284,6 +284,7 @@ final class VulkanDrivers {
             row.setPadding(0, rowPadV, 0, rowPadV);
 
             RadioButton radio = new RadioButton(a);
+            radio.setButtonTintList(ColorStateList.valueOf(a.getColor(R.color.accent)));
             radio.setClickable(false);
             radio.setFocusable(false);
             radios.add(radio);

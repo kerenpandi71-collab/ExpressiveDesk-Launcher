@@ -280,7 +280,7 @@ final class PanelView extends View {
     private void drawTouchpad(Canvas canvas) {
         int vw = getWidth(), vh = getHeight();
         if (vw <= 0 || vh <= 0) return;
-        canvas.drawColor(lightPad ? 0xFFE3EAF1 : 0xFF0A0D12);
+        canvas.drawColor(lightPad ? 0xFFFEF7FF : 0xFF141218);
         float margin = dp(12);
         float topPad = dp(58);
         float bottomPad = keyboardHeight > 0 ? keyboardHeight + dp(10) : margin;
@@ -288,35 +288,35 @@ final class PanelView extends View {
             padRect.set(margin, topPad, vw - margin, vh - bottomPad);
             float radius = dp(18);
             padPaint.setStyle(Paint.Style.FILL);
-            padPaint.setColor(lightPad ? 0xFFF8FAFC : 0xFF11161F);
+            padPaint.setColor(lightPad ? 0xFFF3EDF7 : 0xFF211F26);
             canvas.drawRoundRect(padRect, radius, radius, padPaint);
             padPaint.setStyle(Paint.Style.STROKE);
             padPaint.setStrokeWidth(dp(1));
-            padPaint.setColor(lightPad ? 0xFFC1CEDB : 0xFF232C3D);
+            padPaint.setColor(lightPad ? 0xFFCAC4D0 : 0xFF49454F);
             canvas.drawRoundRect(padRect, radius, radius, padPaint);
 
             float cx = padRect.centerX();
             float cy = padRect.centerY();
             textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setColor(lightPad ? 0xFF374B60 : 0xCC94A3B8);
+            textPaint.setColor(lightPad ? 0xFF49454F : 0xCCCAC4D0);
             textPaint.setTextSize(dp(14));
             String title = externalDisplayLabel.isEmpty()
                     ? getContext().getString(R.string.external_touchpad_title)
                     : externalDisplayLabel + (externalDesktopW > 0 && externalDesktopH > 0
                     ? " \u00B7 " + externalDesktopW + " \u00D7 " + externalDesktopH : "");
             canvas.drawText(title, cx, cy - dp(10), textPaint);
-            textPaint.setColor(lightPad ? 0xFF53677B : 0x8064748B);
+            textPaint.setColor(lightPad ? 0xFF79747E : 0x80CAC4D0);
             textPaint.setTextSize(dp(12));
             canvas.drawText(getContext().getString(R.string.external_touchpad_hint), cx, cy + dp(14), textPaint);
             textPaint.setTextAlign(Paint.Align.LEFT);
         }
         if (padTouching && padRippleX >= 0 && padRippleY >= 0) {
             padPaint.setStyle(Paint.Style.FILL);
-            padPaint.setColor(0x283B82F6);
+            padPaint.setColor(lightPad ? 0x286750A4 : 0x28D0BCFF);
             canvas.drawCircle(padRippleX, padRippleY, dp(28), padPaint);
             padPaint.setStyle(Paint.Style.STROKE);
             padPaint.setStrokeWidth(dp(1.5f));
-            padPaint.setColor(0x6660A5FA);
+            padPaint.setColor(lightPad ? 0xAA6750A4 : 0xAAD0BCFF);
             canvas.drawCircle(padRippleX, padRippleY, dp(28), padPaint);
         }
     }
