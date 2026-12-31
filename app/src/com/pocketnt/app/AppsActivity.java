@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -51,7 +50,7 @@ public final class AppsActivity extends Activity {
     private ListView list;
     private LinearLayout nothing;
     private View power;
-    private int back, card, line, ink, faint;  // colours
+    private int back, card, ink, faint;  // colours
     private int columns = 4;
     private long read = -1;  // which list is shown: when its file was written
     private boolean reading;
@@ -69,12 +68,11 @@ public final class AppsActivity extends Activity {
             finish();
             return;
         }
-        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        back = dark ? 0xFF202020 : 0xFFF3F3F3;
-        card = dark ? 0xFF2D2D2D : 0xFFFFFFFF;
-        line = dark ? 0xFF424242 : 0xFFDADADA;
-        ink = dark ? 0xFFF2F2F2 : 0xFF1B1B1B;
-        faint = dark ? 0xFFA0A0A0 : 0xFF5F5F5F;
+        boolean dark = MaterialYou.dark(this);
+        back = getColor(R.color.back);
+        card = getColor(R.color.card);
+        ink = getColor(R.color.ink);
+        faint = getColor(R.color.faint);
         Older.wholeScreen(getWindow());
 
         LinearLayout page = new LinearLayout(this);
@@ -84,7 +82,7 @@ public final class AppsActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPadding(dp(14), 0, dp(14), 0);
-        box.setBackground(round(card, 20, line));
+        box.setBackground(round(card, 28));
         box.addView(symbol(R.drawable.ic_search, faint), new LinearLayout.LayoutParams(dp(18), dp(18)));
         search = new EditText(this);
         search.setHint(R.string.apps_search);
@@ -137,6 +135,7 @@ public final class AppsActivity extends Activity {
         nothing.addView(why);
         Button open = new Button(this);
         open.setText(R.string.ready_open);
+        MaterialYou.button(open, getColor(R.color.accent), getColor(R.color.on_accent), dp(24));
         open.setOnClickListener(v -> toDesktop());
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, -2);
         op.topMargin = dp(16);
@@ -146,7 +145,7 @@ public final class AppsActivity extends Activity {
         page.addView(middle, new LinearLayout.LayoutParams(-1, 0, 1));
 
         View edge = new View(this);
-        edge.setBackgroundColor(line);
+        edge.setBackgroundColor(getColor(R.color.bar_rule));
         page.addView(edge, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1) / 2)));
         LinearLayout foot = new LinearLayout(this);
         foot.setGravity(Gravity.CENTER_VERTICAL);
@@ -183,7 +182,7 @@ public final class AppsActivity extends Activity {
             return Older.consumed(in);
         });
         setContentView(whole);
-        Older.colourBars(getWindow(), dark);
+        MaterialYou.bars(this, dark);
         page.requestFocus();
     }
 
@@ -374,16 +373,15 @@ public final class AppsActivity extends Activity {
         return i;
     }
 
-    private GradientDrawable round(int color, int corner, int border) {
+    private GradientDrawable round(int color, int corner) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(corner));
-        if (border != 0) d.setStroke(Math.max(1, dp(1) / 2), border);
         return d;
     }
 
     private RippleDrawable touched() {
-        return new RippleDrawable(ColorStateList.valueOf(ink & 0xFFFFFF | 0x22000000), null, round(0xFFFFFFFF, 6, 0));
+        return MaterialYou.ripple(this, 0, dp(16));
     }
 
     private int dp(int v) {

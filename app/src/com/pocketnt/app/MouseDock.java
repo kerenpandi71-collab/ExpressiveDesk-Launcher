@@ -161,7 +161,7 @@ final class MouseDock extends View {
     /** A round button with an arrow that folds the dock, and below it the dots of what can be dragged. */
     private void drawGrip(Canvas canvas) {
         float x = gripRect.centerX(), y = dp(23), arm = dp(4.5f);
-        fill.setColor(onGrip ? 0xFF60A5FA : ink);
+        fill.setColor(onGrip ? getContext().getColor(R.color.accent) : ink);
         canvas.drawCircle(x, y, dp(13), fill);
         line.setColor(back | 0xFF000000);
         line.setStrokeWidth(dp(2.4f));
@@ -182,9 +182,10 @@ final class MouseDock extends View {
 
     private void drawButton(Canvas canvas, RectF r, String label, boolean down) {
         float round = dp(18);
-        fill.setColor(down ? 0x663B82F6 : key);
+        int accent = getContext().getColor(R.color.accent);
+        fill.setColor(down ? (accent & 0xFFFFFF) | 0x66000000 : key);
         canvas.drawRoundRect(r, round, round, fill);
-        line.setColor(down ? 0xAA60A5FA : edge);
+        line.setColor(down ? (accent & 0xFFFFFF) | 0xAA000000 : edge);
         line.setStrokeWidth(dp(1));
         canvas.drawRoundRect(r, round, round, line);
         text.setColor(ink);
@@ -195,9 +196,10 @@ final class MouseDock extends View {
     /** The button for the phone's keyboard: a small one. */
     private void drawKeys(Canvas canvas) {
         float round = dp(18), x = keysRect.centerX(), y = keysRect.centerY(), w = dp(10), h = dp(7);
-        fill.setColor(onKeys ? 0x663B82F6 : key);
+        int accent = getContext().getColor(R.color.accent);
+        fill.setColor(onKeys ? (accent & 0xFFFFFF) | 0x66000000 : key);
         canvas.drawRoundRect(keysRect, round, round, fill);
-        line.setColor(onKeys ? 0xAA60A5FA : edge);
+        line.setColor(onKeys ? (accent & 0xFFFFFF) | 0xAA000000 : edge);
         line.setStrokeWidth(dp(1));
         canvas.drawRoundRect(keysRect, round, round, line);
         line.setColor(ink);
@@ -211,9 +213,10 @@ final class MouseDock extends View {
 
     private void drawWheel(Canvas canvas) {
         float round = wheelRect.width() / 2f;
-        fill.setColor(onWheel ? 0x553B82F6 : wheel);
+        int accent = getContext().getColor(R.color.accent);
+        fill.setColor(onWheel ? (accent & 0xFFFFFF) | 0x55000000 : wheel);
         canvas.drawRoundRect(wheelRect, round, round, fill);
-        line.setColor(onWheel ? 0xAA60A5FA : edge);
+        line.setColor(onWheel ? (accent & 0xFFFFFF) | 0xAA000000 : edge);
         line.setStrokeWidth(dp(onWheel ? 1.4f : 1f));
         canvas.drawRoundRect(wheelRect, round, round, line);
         // Ridges that move with the scroll.

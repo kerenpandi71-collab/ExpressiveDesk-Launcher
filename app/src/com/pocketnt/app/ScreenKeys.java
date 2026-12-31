@@ -138,11 +138,8 @@ final class ScreenKeys {
 
     /** In the colours and the language of now. */
     void color() {
-        GradientDrawable back = new GradientDrawable();
-        back.setColor(0xFF0067C0);
-        back.setCornerRadius(dp(12));
-        done.setBackground(back);
-        done.setTextColor(0xFFFFFFFF);
+        done.setBackground(MaterialYou.ripple(getContext(), getContext().getColor(R.color.accent), dp(20)));
+        done.setTextColor(getContext().getColor(R.color.on_accent));
         done.setText(R.string.screen_keys_done);
         for (Key k : keys) k.color();
     }
@@ -264,11 +261,12 @@ final class ScreenKeys {
 
         void color() {
             GradientDrawable back = new GradientDrawable();
-            back.setColor(down ? 0xFF3B82F6 : getContext().getColor(R.color.dock));
-            back.setStroke(dp(moving ? 2 : 1), moving ? 0xFF3B82F6 : getContext().getColor(R.color.dock_line));
-            back.setCornerRadius(dp(12));
+            int accent = getContext().getColor(R.color.accent);
+            back.setColor(down ? accent : getContext().getColor(R.color.dock));
+            back.setStroke(dp(moving ? 2 : 1), moving ? accent : getContext().getColor(R.color.dock_line));
+            back.setCornerRadius(dp(16));
             setBackground(back);
-            setTextColor(down ? 0xFFFFFFFF : getContext().getColor(R.color.dock_ink));
+            setTextColor(down ? getContext().getColor(R.color.on_accent) : getContext().getColor(R.color.dock_ink));
             setAlpha(moving || down ? 1 : SEE_THROUGH);
         }
 

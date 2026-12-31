@@ -71,7 +71,7 @@ public final class ProgramActivity extends PanelActivity {
             return;
         }
         makePanel();
-        TextView t = text(getString(R.string.starting, name != null ? name : program.substring(program.lastIndexOf('\\') + 1)), 16, 0xFFCFD8DC);
+        TextView t = text(getString(R.string.starting, name != null ? name : program.substring(program.lastIndexOf('\\') + 1)), 16, 0xFFE6E0E9);
         waiting = t;
         ((FrameLayout) panel.getParent()).addView(t, 1, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         panel.post(() -> Gpu.ask(this, () -> {
@@ -107,10 +107,10 @@ public final class ProgramActivity extends PanelActivity {
 
     @Override
     protected void fillBar() {
-        barTile(R.string.bar_desktop, R.drawable.ic_menu_display, 0xFFC2410C, this::toDesktop);
-        barTile(R.string.bar_keyboard, R.drawable.ic_menu_keyboard, 0xFF0067C0, () -> panel.toggleKeyboard());
-        barTile(R.string.bar_mouse, R.drawable.ic_menu_mouse, 0xFF7A4FD0, this::toggleMouseMode);
-        barTile(R.string.bar_shortcut, R.drawable.ic_menu_home, 0xFF0F7B4F, this::addShortcut);
+        barTile(R.string.bar_desktop, R.drawable.ic_menu_display, getColor(R.color.error_container), this::toDesktop);
+        barTile(R.string.bar_keyboard, R.drawable.ic_menu_keyboard, getColor(R.color.container), () -> panel.toggleKeyboard());
+        barTile(R.string.bar_mouse, R.drawable.ic_menu_mouse, getColor(R.color.dock_wheel), this::toggleMouseMode);
+        barTile(R.string.bar_shortcut, R.drawable.ic_menu_home, getColor(R.color.container), this::addShortcut);
         addAwakeButton();
 
         addKeyboardSwitches();

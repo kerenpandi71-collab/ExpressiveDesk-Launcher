@@ -11,7 +11,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Handler;
@@ -205,6 +204,7 @@ final class Setup {
         CheckBox box = new CheckBox(activity);
         box.setText(string(R.string.agree_box));
         box.setTextColor(color(R.color.ink));
+        box.setButtonTintList(ColorStateList.valueOf(color(R.color.accent)));
         box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         box.setMinHeight(dp(48));
         box.setChecked(prefs.getBoolean("terms accepted", false));
@@ -281,6 +281,7 @@ final class Setup {
             bars[i] = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
             bars[i].setMax(1000);
             bars[i].setProgressTintList(ColorStateList.valueOf(color(R.color.accent)));
+            bars[i].setProgressBackgroundTintList(ColorStateList.valueOf(color(R.color.button)));
             if (i == 0 && !downloads) continue;
             card.addView(line);
             card.addView(bars[i], new LinearLayout.LayoutParams(-1, -2));
@@ -685,7 +686,8 @@ final class Setup {
     }
 
     private void title(int id) {
-        TextView t = text(string(id), 26, R.color.ink);
+        TextView t = text(string(id), 28, R.color.ink);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setAccessibilityHeading(true);
         col.addView(t);
     }
@@ -699,14 +701,11 @@ final class Setup {
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(12), dp(16), dp(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(color(R.color.card));
-        bg.setCornerRadius(dp(12));
-        card.setBackground(bg);
+        card.setPadding(dp(20), dp(16), dp(20), dp(16));
+        card.setBackground(MaterialYou.shape(color(R.color.card), dp(20)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(4);
-        lp.bottomMargin = dp(8);
+        lp.topMargin = dp(6);
+        lp.bottomMargin = dp(10);
         col.addView(card, lp);
         return card;
     }
@@ -762,8 +761,7 @@ final class Setup {
         Button b = new Button(activity);
         b.setText(string(label));
         b.setAllCaps(false);
-        b.setTextColor(color(R.color.ink));
-        b.setBackgroundTintList(ColorStateList.valueOf(color(R.color.button)));
+        MaterialYou.button(b, color(R.color.button), color(R.color.ink), dp(24));
         b.setOnClickListener(l);
         return b;
     }
@@ -771,8 +769,7 @@ final class Setup {
     /** The one most people want. */
     private Button mainButton(int label, View.OnClickListener l) {
         Button b = button(label, l);
-        b.setTextColor(color(R.color.on_accent));
-        b.setBackgroundTintList(ColorStateList.valueOf(color(R.color.accent)));
+        MaterialYou.button(b, color(R.color.accent), color(R.color.on_accent), dp(24));
         return b;
     }
 

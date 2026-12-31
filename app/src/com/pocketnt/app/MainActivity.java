@@ -14,7 +14,6 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.usb.UsbManager;
 import android.net.Uri;
@@ -266,13 +265,13 @@ public final class MainActivity extends PanelActivity {
 
     @Override
     protected void fillBar() {
-        barTile(R.string.bar_programs, R.drawable.ic_menu_programs, 0xFF0F7B4F, () -> Programs.show(this, session.kernel.root()));
-        barTile(R.string.bar_keyboard, R.drawable.ic_menu_keyboard, 0xFF0067C0, () -> panel.toggleKeyboard());
-        barTile(R.string.bar_mouse, R.drawable.ic_menu_mouse, 0xFF7A4FD0, this::toggleMouseMode);
-        barTile(R.string.bar_display, R.drawable.ic_menu_display, 0xFFC2410C, this::showDisplaySettings);
-        externalTile = barTile(R.string.bar_external, R.drawable.ic_menu_external, 0xFF0284C7, this::onSwitchDisplayPressed);
+        barTile(R.string.bar_programs, R.drawable.ic_menu_programs, getColor(R.color.container), () -> Programs.show(this, session.kernel.root()));
+        barTile(R.string.bar_keyboard, R.drawable.ic_menu_keyboard, getColor(R.color.container), () -> panel.toggleKeyboard());
+        barTile(R.string.bar_mouse, R.drawable.ic_menu_mouse, getColor(R.color.dock_wheel), this::toggleMouseMode);
+        barTile(R.string.bar_display, R.drawable.ic_menu_display, getColor(R.color.error_container), this::showDisplaySettings);
+        externalTile = barTile(R.string.bar_external, R.drawable.ic_menu_external, getColor(R.color.tertiary_container), this::onSwitchDisplayPressed);
         addAwakeButton();
-        barTile(R.string.help, R.drawable.ic_menu_help, 0xFF0E7490, () -> Help.show(this));
+        barTile(R.string.help, R.drawable.ic_menu_help, getColor(R.color.dock_wheel), () -> Help.show(this));
         matchExternalTile();
 
         addKeyboardSwitches();
@@ -356,7 +355,7 @@ public final class MainActivity extends PanelActivity {
         updateCard.getCompoundDrawablesRelative()[0].setTint(getColor(R.color.on_accent));
         GradientDrawable blue = new GradientDrawable();
         blue.setColor(getColor(R.color.accent));
-        blue.setCornerRadius(dp(12));
+        blue.setCornerRadius(dp(20));
         updateCard.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(getColor(R.color.bar_rule)), blue, null));
         ((LinearLayout.LayoutParams) updateCard.getLayoutParams()).setMargins(dp(4), dp(6), dp(4), dp(2));
@@ -374,7 +373,7 @@ public final class MainActivity extends PanelActivity {
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable back = new GradientDrawable();
         back.setColor(getColor(R.color.star_card));
-        back.setCornerRadius(dp(12));
+        back.setCornerRadius(dp(20));
         card.setBackground(back);
         card.setPadding(dp(14), dp(2), dp(4), dp(4));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -411,7 +410,7 @@ public final class MainActivity extends PanelActivity {
         });
         GradientDrawable gold = new GradientDrawable();
         gold.setColor(getColor(R.color.star));
-        gold.setCornerRadius(dp(20));
+        gold.setCornerRadius(dp(24));
         give.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(getColor(R.color.bar_rule)), gold, null));
         give.setTypeface(give.getTypeface(), android.graphics.Typeface.BOLD);
@@ -782,7 +781,7 @@ public final class MainActivity extends PanelActivity {
         TextView t = new TextView(ctx);
         t.setText(label);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        t.setAlpha(0.75f);
+        t.setTextColor(getColor(R.color.faint));
         return t;
     }
 
@@ -824,6 +823,8 @@ public final class MainActivity extends PanelActivity {
         root.addView(valueLabel);
 
         SeekBar slider = new SeekBar(dlgCtx);
+        slider.setProgressTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.accent)));
+        slider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.button)));
         slider.setMax((MAX_SCALE_PERCENT - MIN_SCALE_PERCENT) / SCALE_STEP);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -877,10 +878,10 @@ public final class MainActivity extends PanelActivity {
             for (TextView chip : chips) {
                 boolean active = ((Integer) chip.getTag()) == pct;
                 GradientDrawable bg = new GradientDrawable();
-                bg.setCornerRadius(dp(8));
-                bg.setColor(active ? 0xFF1A73E8 : 0x26808080);
+                bg.setCornerRadius(dp(16));
+                bg.setColor(active ? getColor(R.color.accent) : getColor(R.color.button));
                 chip.setBackground(bg);
-                chip.setTextColor(active ? Color.WHITE : defaultChipColor);
+                chip.setTextColor(active ? getColor(R.color.on_accent) : defaultChipColor);
             }
             if (refreshResRef[0] != null) refreshResRef[0].run();
         };
@@ -1011,10 +1012,10 @@ public final class MainActivity extends PanelActivity {
             for (int i = 0; i < resPresets.length; i++) {
                 boolean active = resChosen[0] == resPresets[i];
                 GradientDrawable bg = new GradientDrawable();
-                bg.setCornerRadius(dp(8));
-                bg.setColor(active ? 0xFF1A73E8 : 0x26808080);
+                bg.setCornerRadius(dp(16));
+                bg.setColor(active ? getColor(R.color.accent) : getColor(R.color.button));
                 resChips.get(i).setBackground(bg);
-                resChips.get(i).setTextColor(active ? Color.WHITE : defaultChipColor);
+                resChips.get(i).setTextColor(active ? getColor(R.color.on_accent) : defaultChipColor);
             }
         };
 
