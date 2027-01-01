@@ -29,6 +29,8 @@
 #include <unistd.h>
 #ifdef __ANDROID__
 #include <android/hardware_buffer.h>
+#include <poll.h>
+#include <sys/stat.h>
 #include "../common/vk_loader.hpp"
 #else
 #include <vulkan/vulkan.h>
@@ -584,26 +586,42 @@ int android_memory(u64 size, AHardwareBuffer*& b) {
     int ends[2], fd = -1;
     if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, ends)) return -1;
     if (AHardwareBuffer_sendHandleToUnixSocket(b, ends[0]) == 0) {
-        std::vector<u8> bytes(1 << 16);
-        alignas(cmsghdr) char ctl[CMSG_SPACE(64 * sizeof(int))];
-        iovec io{bytes.data(), bytes.size()};
-        msghdr m{};
-        m.msg_iov = &io;
-        m.msg_iovlen = 1;
-        m.msg_control = ctl;
-        m.msg_controllen = sizeof ctl;
-        if (recvmsg(ends[1], &m, MSG_CMSG_CLOEXEC | MSG_DONTWAIT) >= 0)
-            for (cmsghdr* c = CMSG_FIRSTHDR(&m); c; c = CMSG_NXTHDR(&m, c)) {
-                if (c->cmsg_level != SOL_SOCKET || c->cmsg_type != SCM_RIGHTS) continue;
-                for (size_t i = 0; i < (c->cmsg_len - CMSG_LEN(0)) / sizeof(int); ++i) {
-                    int f;
-                    memcpy(&f, CMSG_DATA(c) + i * sizeof f, sizeof f);
-                    // Others are what the allocator notes about it.
-                    const off_t room = fd < 0 ? lseek(f, 0, SEEK_END) : -1;
-                    if (room >= off_t(size)) fd = f;
-                    else close(f);
+        pollfd wait{ends[1], POLLIN, 0};
+        int ready;
+        do { ready = poll(&wait, 1, 1000); } while (ready < 0 && errno == EINTR);
+        if (ready > 0) {
+            std::vector<u8> bytes(1 << 16);
+            alignas(cmsghdr) char ctl[CMSG_SPACE(64 * sizeof(int))];
+            iovec io{bytes.data(), bytes.size()};
+            msghdr m{};
+            m.msg_iov = &io;
+            m.msg_iovlen = 1;
+            m.msg_control = ctl;
+            m.msg_controllen = sizeof ctl;
+            ssize_t got;
+            do { got = recvmsg(ends[1], &m, MSG_CMSG_CLOEXEC | MSG_DONTWAIT); } while (got < 0 && errno == EINTR);
+            if (got > 0)
+                for (cmsghdr* c = CMSG_FIRSTHDR(&m); c; c = CMSG_NXTHDR(&m, c)) {
+                    if (c->cmsg_level != SOL_SOCKET || c->cmsg_type != SCM_RIGHTS || c->cmsg_len < CMSG_LEN(0)) continue;
+                    for (size_t i = 0; i < (c->cmsg_len - CMSG_LEN(0)) / sizeof(int); ++i) {
+                        int f;
+                        memcpy(&f, CMSG_DATA(c) + i * sizeof f, sizeof f);
+                        if (fd >= 0) {
+                            close(f);
+                            continue;
+                        }
+                        struct stat st{};
+                        off_t room = fstat(f, &st) == 0 ? st.st_size : -1;
+                        if (room < off_t(size)) {
+                            const off_t at = lseek(f, 0, SEEK_CUR);
+                            room = lseek(f, 0, SEEK_END);
+                            if (at >= 0) (void)lseek(f, at, SEEK_SET);
+                        }
+                        if (room >= off_t(size)) fd = f;
+                        else close(f);
+                    }
                 }
-            }
+        }
     }
     close(ends[0]);
     close(ends[1]);
@@ -779,8 +797,12 @@ int make_arena(const ArenaRequest& q) {
     int fd = -1;
     if (way != kWays) {
         fd = share_memory(q, Way(way), a, why);
-        if (fd < 0) log("[gpu] no memory of %llu bytes: %s", static_cast<unsigned long long>(q.size), why);
-    } else {
+        if (fd < 0) {
+            log("[gpu] no memory of %llu bytes: %s", static_cast<unsigned long long>(q.size), why);
+            way = kWays;
+        }
+    }
+    if (way == kWays) {
         const char* wanted = getenv("POCKETNT_GPU_MEMORY");
         static constexpr Way kXclipseOrder[kWays] = {Plain, Exported, DmaBuf, Imported, Android, Host};
 #ifdef __ANDROID__
