@@ -3,14 +3,19 @@
     <style name="Apps" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/back</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:colorPrimaryDark">@color/start</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlHighlight">@color/ripple</item>
+        <item name="android:colorEdgeEffect">@color/accent</item>
         <item name="android:windowSplashScreenBackground">@color/start_icon</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_start_panes</item>
     </style>
-    <!-- Android's own start screen is only the colour that StartView goes on with. -->
     <style name="App" parent="Apps">
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowSplashScreenBackground">@color/start</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/nothing</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 </resources>

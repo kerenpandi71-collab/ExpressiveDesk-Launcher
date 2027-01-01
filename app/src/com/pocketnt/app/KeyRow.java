@@ -89,8 +89,9 @@ final class KeyRow extends HorizontalScrollView {
         for (int i = 0; i < KEYS.length; i++) {
             if (KEYS[i] >= 0) continue;
             boolean latched = (panel.latched() & -KEYS[i]) != 0;
-            buttons.get(i).setBackgroundColor(latched ? 0xFF0067C0 : 0);
-            buttons.get(i).setTextColor(latched ? Color.WHITE : ink);
+            int accent = getContext().getColor(R.color.accent);
+            buttons.get(i).setBackground(MaterialYou.shape(latched ? accent : Color.TRANSPARENT, 12 * getResources().getDisplayMetrics().density));
+            buttons.get(i).setTextColor(latched ? getContext().getColor(R.color.on_accent) : ink);
         }
     }
 }

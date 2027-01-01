@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Another language is a copy of this file in a directory of its own, and a line in xml/locales_config.xml. -->
 <resources>
-    <string name="app_name" translatable="false">PocketNT</string>
+    <string name="app_name" translatable="false">PocketNT mod</string>
     <string name="phone">Phone</string>
 
     <!-- Buttons in many places -->
@@ -123,6 +123,7 @@
     <string name="screen_keys_place">Put in place</string>
     <string name="screen_keys_hide">Hide</string>
     <string name="screen_keys_done">Drag each key to where you want it. A tap changes its size. Tap here when done.</string>
+    <string name="virtual_gamepad">Virtual gamepad (Xbox)</string>
     <string name="bar_display">Display</string>
     <string name="display_auto">Auto</string>
     <string name="display_presets">Presets</string>
@@ -150,6 +151,7 @@
     <string name="display_restart_about">The new display scale will take effect once Windows restarts.</string>
     <string name="bar_mouse">Mouse</string>
     <string name="bar_capture">Mouse and trackpad for Windows only</string>
+    <string name="bar_keys">Keyboard with keys for Windows only</string>
     <string name="capture_on">Three and four fingers on the trackpad, and the edges of the screen, are for Windows now. Tap the screen, or the menu button of the taskbar, to get the pointer back.</string>
     <string name="capture_off">The mouse is shared with Android again.</string>
     <string name="bar_own_window">Window of its own</string>
@@ -275,6 +277,7 @@
     <string name="programs_basics">Basics</string>
     <string name="programs_everyday">Everyday tools</string>
     <string name="program_find">Find files by their name</string>
+    <string name="program_ssh">Connect to another computer over SSH</string>
     <string name="program_there">installed</string>
     <string name="program_size">%1$d MB</string>
     <string name="program_about">It is downloaded from %1$s (about %2$d MB) and then installed in Windows. Installing needs up to %3$d MB of free space; part of it is free again afterwards.</string>
@@ -333,6 +336,7 @@
     <string name="display_res_label">Render resolution: %1$d × %2$d</string>
     <string name="display_res_native">Native</string>
     <string name="display_res_custom">Custom</string>
+    <string name="desktop_fps" translatable="false">Desktop · %1$d FPS</string>
 
     <!-- External display -->
     <string name="bar_external">External screen</string>

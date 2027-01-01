@@ -52,7 +52,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private LinearLayout front, more;  // the pages of the bar: what everyone needs, and the rest
     private MouseDock mouseDock;
     private ScreenKeys screenKeys;
-    private boolean keyboardShown;
+    boolean keyboardShown;  // Android's
     protected final Handler main = new Handler(Looper.getMainLooper());
     private boolean shown;
     private static boolean keepsCrashes;
@@ -134,21 +134,21 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(getColor(R.color.bar));
         bg.setStroke(dp(1), getColor(R.color.bar_line));
-        bg.setCornerRadius(dp(12));
+        bg.setCornerRadius(dp(20));
         bar.setBackground(bg);
         bar.setClipToOutline(true);
         barClose.setContentDescription(getString(R.string.close));
         barClose.setTextColor(getColor(R.color.ink));
         GradientDrawable corner = new GradientDrawable();
-        corner.setColor((getColor(R.color.ink) & 0xFFFFFF) | 0x16000000);
-        float radius = dp(12);
+        corner.setColor(getColor(R.color.ripple));
+        float radius = dp(16);
         corner.setCornerRadii(new float[] {0, 0, radius, radius, 0, 0, radius, radius});
         barClose.setBackground(new InsetDrawable(corner, 0, dp(1), dp(1), 0));
         barFrame.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         GradientDrawable grip = new GradientDrawable();
         grip.setColor(getColor(R.color.grip));
         grip.setStroke(dp(1), getColor(R.color.grip_line));
-        float r = dp(8);
+        float r = dp(12);
         grip.setCornerRadii(new float[] {0, 0, r, r, r, r, 0, 0});
         handle.setTextColor(getColor(R.color.ink));
         handle.setBackground(new InsetDrawable(grip, -dp(1), 0, dp(12), 0));
@@ -168,7 +168,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         more.addView(back);
         more.addView(rule());
         fillBar();
-        barTile(R.string.sleep_label, R.drawable.ic_menu_sleep, 0xFF4656A1, () -> session.sleep.show(this));
+        barTile(R.string.sleep_label, R.drawable.ic_menu_sleep, getColor(R.color.container), () -> session.sleep.show(this));
         front.addView(rule());
         front.addView(line(R.string.more, R.drawable.ic_menu_more, () -> showMore(true)));
         View card = card();
@@ -258,6 +258,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             if (session.gamepads() != null) session.gamepads().release();
             return;
         }
+        Older.hideBars(getWindow());  // Android may have shown them again meanwhile
         keyboardColors();
         session.sendClipboard();
         if (link() != null) link().focus();
@@ -267,6 +268,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     // ---- A mouse or trackpad for Windows alone ----
 
     private TextView captureButton;
+    private TextView keysButton;  // the same for a keyboard with keys: its letters do not go to Android's input method first
     private boolean held;  // a game turns its view with the mouse, which would stop at the edge of the screen
 
     private boolean wantsCapture() {
@@ -283,6 +285,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             else panel.requestPointerCapture();
         } else if (!on && panel.hasPointerCapture()) panel.releasePointerCapture();
         if (captureButton == null) return;
+        final boolean keys = getSharedPreferences("app", MODE_PRIVATE).getBoolean("keys_windows", false);
+        panel.keysForWindows(keys);
+        keysButton.setVisibility(PanelView.hasKeyboard() ? View.VISIBLE : View.GONE);
+        keysButton.setText(keys ? "\u2713 " + getString(R.string.bar_keys) : getString(R.string.bar_keys));
         captureButton.setVisibility(hasMouse() ? View.VISIBLE : View.GONE);
         captureButton.setText(wantsCapture() ? "\u2713 " + getString(R.string.bar_capture) : getString(R.string.bar_capture));
     }
@@ -329,6 +335,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("capture", on).apply();
             matchCapture();
             Toast.makeText(this, on ? R.string.capture_on : R.string.capture_off, Toast.LENGTH_LONG).show();
+        });
+        keysButton = barButton(R.string.bar_keys, R.drawable.ic_menu_keyboard, () -> {
+            final var settings = getSharedPreferences("app", MODE_PRIVATE);
+            settings.edit().putBoolean("keys_windows", !settings.getBoolean("keys_windows", false)).apply();
+            matchCapture();
         });
         matchCapture();
     }
@@ -716,10 +727,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             placeShortcuts(sideCamera);
         });
         dock.setVisibility(View.GONE);
-        screenKeys = new ScreenKeys(frame, panel);
+        screenKeys = new ScreenKeys(frame, panel, () -> session.gamepads());
 
         panel.onKeyboard(height -> {
-            if (height > 0 && !soft.hasFocus()) soft.close();
+            if (height > 0 && !soft.hasFocus()) soft.giveWay();
+            if (height == 0 && keyboardShown) soft.release();
             keys.setVisibility(height > 0 ? View.VISIBLE : View.GONE);
             keys.setTranslationY(-height - clear.bottom);  // upright, the panel ends above Android's own bar
             keyboardShown = height > 0;
@@ -907,18 +919,18 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         externalKeys.colors(light);
         panel.touchpadColors(light);
         GradientDrawable bar = (GradientDrawable) externalTop.getBackground();
-        bar.setColor(light ? 0xFFF1F5F9 : 0xFF151B26);
-        bar.setStroke(dp(1), light ? 0xFFCBD5E1 : 0xFF2B3548);
-        externalStatus.setTextColor(light ? 0xFF364D63 : 0xFFBCCCDC);
-        externalResolution.setTextColor(light ? 0xFF0F2940 : 0xFFF1F5F9);
+        bar.setColor(light ? 0xE6F3EDF7 : 0xE6211F26);
+        bar.setStroke(dp(1), light ? 0xFFCAC4D0 : 0xFF49454F);
+        externalStatus.setTextColor(light ? 0xFF49454F : 0xFFCAC4D0);
+        externalResolution.setTextColor(light ? 0xFF1D1B20 : 0xFFE6E0E9);
         for (TextView button : externalChips) {
-            boolean accent = button.isSelected() || button == externalReturn;
-            int ink = light && !accent ? 0xFF1E3448 : Color.WHITE;
+            boolean selected = button.isSelected() || button == externalReturn;
+            int ink = selected ? (light ? Color.WHITE : 0xFF381E72) : light ? 0xFF1D1B20 : 0xFFE6E0E9;
             button.setTextColor(ink);
             button.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(ink));
             GradientDrawable bg = (GradientDrawable) button.getBackground();
-            bg.setColor(accent ? (button == externalReturn ? 0xFF0369A1 : 0xFF175885)
-                    : light ? 0xFFDBE6EF : 0xFF273142);
+            bg.setColor(selected ? (button == externalReturn ? (light ? 0xFF7D5260 : 0xFFEFB8C8)
+                    : (light ? 0xFF6750A4 : 0xFFD0BCFF)) : light ? 0xFFE8DEF8 : 0xFF4A4458);
         }
     }
 
@@ -941,7 +953,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     /** What opens the keyboard, besides a tap where text goes. */
     protected void addKeyboardSwitches() {
-        barTile(R.string.soft_title, R.drawable.ic_menu_keyboard, 0xFF186D63, () -> soft.toggle());
+        barTile(R.string.soft_title, R.drawable.ic_menu_keyboard, getColor(R.color.dock_wheel), () -> soft.toggle());
         keyboardButtonSwitch = barButton(R.string.keyboard_button, R.drawable.ic_menu_keyboard, () -> {
             getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("keyboard button", !wantsKeyboardButton()).apply();
             matchKeyboardButton();
@@ -992,10 +1004,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         top.setClickable(true);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(0, dp(4), dp(4), dp(4));
+        boolean light = SoftKeys.light(this);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xE6151B26);
-        bg.setStroke(dp(1), 0xFF2B3548);
-        bg.setCornerRadius(dp(14));
+        bg.setColor(light ? 0xE6F3EDF7 : 0xE6211F26);
+        bg.setStroke(dp(1), light ? 0xFFCAC4D0 : 0xFF49454F);
+        bg.setCornerRadius(dp(20));
         top.setBackground(bg);
 
         LinearLayout left = new LinearLayout(this);
@@ -1026,7 +1039,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
         info.setOrientation(LinearLayout.VERTICAL);
         info.setPadding(dp(4), 0, dp(4), 0);
-        externalStatus = text("", 10, 0xFFBCCCDC);
+        externalStatus = text("", 10, light ? 0xFF49454F : 0xFFCAC4D0);
         externalStatus.setSingleLine(true);
         externalStatus.setHorizontallyScrolling(false);
         externalStatus.setGravity(Gravity.CENTER);
@@ -1034,7 +1047,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         externalStatus.setAutoSizeTextTypeUniformWithConfiguration(8, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         externalStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);
         info.addView(externalStatus, new LinearLayout.LayoutParams(-1, dp(14)));
-        externalResolution = text("", 11, 0xFFF1F5F9);
+        externalResolution = text("", 11, light ? 0xFF1D1B20 : 0xFFE6E0E9);
         externalResolution.setGravity(Gravity.CENTER);
         externalResolution.setSingleLine(true);
         externalResolution.setIncludeFontPadding(false);
@@ -1084,7 +1097,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     private TextView externalChip(String label, int icon, Runnable action) {
-        TextView b = text(label, 11, Color.WHITE);
+        TextView b = text(label, 11, SoftKeys.light(this) ? 0xFF1D1B20 : 0xFFE6E0E9);
         b.setCompoundDrawablePadding(label.isEmpty() && icon != 0 ? 0 : dp(3));
         if (icon != 0) setChipIcon(b, icon);
         b.setSingleLine(true);
@@ -1271,11 +1284,11 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     /** Says where the bar is, until the user has opened it once. */
     protected void showHint() {
         if (panel == null || hint != null || getSharedPreferences("app", MODE_PRIVATE).getBoolean("knows the bar", false)) return;
-        TextView t = text(getString(R.string.bar_hint), 14, Color.WHITE);
-        t.setPadding(dp(14), dp(10), dp(14), dp(10));
+        TextView t = text(getString(R.string.bar_hint), 14, getColor(R.color.on_accent));
+        t.setPadding(dp(16), dp(12), dp(16), dp(12));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF01565C0);
-        bg.setCornerRadius(dp(10));
+        bg.setColor(getColor(R.color.accent));
+        bg.setCornerRadius(dp(20));
         t.setBackground(bg);
         t.setOnClickListener(v -> showBar(true));
         FrameLayout.LayoutParams at;
@@ -1307,7 +1320,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private TextView awakeButton;
 
     protected void addAwakeButton() {
-        awakeButton = barTile(R.string.bar_awake, R.drawable.ic_menu_awake, 0xFFB7791F, () -> {
+        awakeButton = barTile(R.string.bar_awake, R.drawable.ic_menu_awake, getColor(R.color.error_container), () -> {
             session.wantAwake(!session.wantsAwake());
             Toast.makeText(this, session.wantsAwake() ? R.string.awake_on : R.string.awake_off, Toast.LENGTH_LONG).show();
         });
@@ -1484,10 +1497,12 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     protected TextView barTile(int label, int icon, int color, Runnable r) {
         GradientDrawable back = new GradientDrawable();
         back.setColor(color);
-        back.setCornerRadius(dp(12));
+        back.setCornerRadius(dp(16));
+        android.graphics.drawable.Drawable symbol = getDrawable(icon).mutate();
+        symbol.setTint(contrasting(color));
         android.graphics.drawable.LayerDrawable d = new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[] {back, getDrawable(icon)});
-        d.setLayerInset(1, dp(11), dp(11), dp(11), dp(11));
+                new android.graphics.drawable.Drawable[] {back, symbol});
+        d.setLayerInset(1, dp(10), dp(10), dp(10), dp(10));
         d.setBounds(0, 0, dp(48), dp(48));
         TextView t = pressed(text(getString(label), 13, getColor(R.color.ink)), () -> {
             showBar(false);
@@ -1525,17 +1540,22 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         d.setBounds(0, 0, dp(20), dp(20));
         t.setCompoundDrawablesRelative(d, null, null, null);
         t.setCompoundDrawablePadding(dp(14));
-        t.setPadding(dp(12), dp(6), dp(12), dp(6));
+        t.setPadding(dp(14), dp(8), dp(14), dp(8));
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setMinHeight(dp(46));
+        t.setMinHeight(dp(52));
         t.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return t;
+    }
+
+    private int contrasting(int background) {
+        double light = (Color.red(background) * .299 + Color.green(background) * .587 + Color.blue(background) * .114) / 255;
+        return light > .55 ? getColor(R.color.ink) : Color.WHITE;
     }
 
     protected TextView pressed(TextView t, Runnable r) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(Color.WHITE);
-        shape.setCornerRadius(dp(8));
+        shape.setCornerRadius(dp(16));
         t.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(getColor(R.color.bar_rule)), null, shape));
         t.setOnClickListener(v -> r.run());

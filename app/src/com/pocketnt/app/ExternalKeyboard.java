@@ -2,6 +2,7 @@ package com.pocketnt.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -67,9 +68,9 @@ final class ExternalKeyboard extends LinearLayout {
     }
 
     void colors(boolean light) {
-        pad.setTextColor(light ? 0xFF475C70 : 0xFF94A3B8);
-        GradientDrawable surface = round(light ? 0x99FFFFFF : 0x661B2A3D, 14);
-        surface.setStroke(dp(1), light ? 0xFFBCCCDC : 0xFF2B394F);
+        pad.setTextColor(light ? 0xFF49454F : 0xFFCAC4D0);
+        GradientDrawable surface = round(light ? 0x99F3EDF7 : 0x66211F26, 20);
+        surface.setStroke(dp(1), light ? 0xFFCAC4D0 : 0xFF49454F);
         pad.setBackground(surface);
         for (Key key : keys) key.colors(light);
         if (soft != null) soft.refreshTheme();
@@ -242,6 +243,7 @@ final class ExternalKeyboard extends LinearLayout {
         final float x, y, w, h;
         final int size;
         int color, ink;
+        boolean light = true;
         final boolean modifier;
         final GradientDrawable cap;
         boolean down, held, used;
@@ -253,7 +255,7 @@ final class ExternalKeyboard extends LinearLayout {
             modifier = (vk >= 0xA0 && vk <= 0xA5) || vk == 0x5B || vk == 0x5C;
             boolean single = label.length() == 1;
             size = single ? 16 : 12;
-            cap = round(color, 6);
+            cap = round(color, 12);
             setBackground(new android.graphics.drawable.InsetDrawable(cap, dp(1)));
             setGravity(Gravity.CENTER);
             setSingleLine();
@@ -263,10 +265,12 @@ final class ExternalKeyboard extends LinearLayout {
         }
 
         void colors(boolean light) {
+            this.light = light;
             boolean single = getText().length() == 1;
-            ink = light && vk != 13 ? 0xFF15283A : 0xFFF1F5F9;
-            color = vk == 13 ? 0xFF155D80 : light ? (single ? 0xFFFFFFFF : 0xFFCAD8E6)
-                    : (single ? 0xFF2C394C : 0xFF1C2839);
+            boolean accent = vk == 13;
+            ink = accent ? (light ? Color.WHITE : 0xFF381E72) : light ? 0xFF1D1B20 : 0xFFE6E0E9;
+            color = accent ? (light ? 0xFF6750A4 : 0xFFD0BCFF) : light ? (single ? 0xFFFFFFFF : 0xFFE8DEF8)
+                    : (single ? 0xFF2B2930 : 0xFF4A4458);
             if (!down) {
                 setTextColor(ink);
                 cap.setColor(color);
@@ -293,8 +297,8 @@ final class ExternalKeyboard extends LinearLayout {
                     }
                     held = down = true;
                     used = false;
-                    setTextColor(0xFFFFFFFF);
-                    cap.setColor(0xFF0369A1);
+                    setTextColor(light ? Color.WHITE : 0xFF381E72);
+                    cap.setColor(light ? 0xFF6750A4 : 0xFFD0BCFF);
                     setSelected(true);
                     if (!modifier) for (Key k : keys) if (k.modifier && k.down) k.used = true;
                     panel.screenKey(vk, true);

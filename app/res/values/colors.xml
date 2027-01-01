@@ -1,32 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="start">#0C2B68</color>
-    <!-- Behind the panes of ic_start -->
-    <color name="start_icon">#F3F9FF</color>
-
-    <!-- Light; the dark ones are in values-night. -->
-    <color name="ink">#000000</color>
-    <color name="faint">#404040</color>
-    <color name="back">#FFFFFF</color>
-    <color name="card">#EEEEEE</color>
-    <color name="button">#D9D9D9</color>
-    <color name="accent">#0067C0</color>
+    <color name="start">#4F378B</color>
+    <color name="start_icon">#EADDFF</color>
+    <color name="splash_mid">#6750A4</color>
+    <color name="splash_glow">#9A67EA</color>
+    <color name="ink">#1D1B20</color>
+    <color name="faint">#49454F</color>
+    <color name="back">#FEF7FF</color>
+    <color name="card">#F3EDF7</color>
+    <color name="button">#E8DEF8</color>
+    <color name="accent">#6750A4</color>
     <color name="on_accent">#FFFFFF</color>
-    <color name="warning">#9A4B00</color>
-    <color name="bar">#FFFFFF</color>
-    <color name="bar_line">#707070</color>
-    <color name="bar_rule">#22000000</color>
-    <color name="grip">#FFFFFF</color>
-    <color name="grip_line">#707070</color>
-    <color name="log_ink">#1B1B1B</color>
-    <color name="keys">#FFFFFF</color>
-    <color name="dock">#E6FFFFFF</color>
-    <color name="dock_line">#FF707070</color>
-    <color name="dock_ink">#1B1B1B</color>
-    <color name="dock_key">#FFFFFF</color>
-    <color name="dock_wheel">#EEEEEE</color>
-    <color name="dock_ridge">#99000000</color>
-    <color name="star_card">#FFF4CC</color>
-    <color name="star">#FFC73A</color>
-    <color name="star_ink">#3A2A00</color>
+    <color name="warning">#B3261E</color>
+    <color name="bar">#F5F3EDF7</color>
+    <color name="bar_line">#CAC4D0</color>
+    <color name="bar_rule">#1F79747E</color>
+    <color name="grip">#ECE6F0</color>
+    <color name="grip_line">#79747E</color>
+    <color name="log_ink">#1D1B20</color>
+    <color name="keys">#E6F3EDF7</color>
+    <color name="dock">#F3F3EDF7</color>
+    <color name="dock_line">#CAC4D0</color>
+    <color name="dock_ink">#1D1B20</color>
+    <color name="dock_key">#ECE6F0</color>
+    <color name="dock_wheel">#E8DEF8</color>
+    <color name="dock_ridge">#79747E</color>
+    <color name="star_card">#EADDFF</color>
+    <color name="star">#7D5260</color>
+    <color name="star_ink">#FFFFFF</color>
+    <color name="ripple">#1F6750A4</color>
+    <color name="container">#EADDFF</color>
+    <color name="on_container">#21005D</color>
+    <color name="tertiary">#7D5260</color>
+    <color name="on_tertiary">#FFFFFF</color>
+    <color name="tertiary_container">#FFD8E4</color>
+    <color name="on_tertiary_container">#31111D</color>
+    <color name="error_container">#F9DEDC</color>
+    <color name="on_error_container">#410E0B</color>
+    <color name="surface_high">#ECE6F0</color>
+    <color name="outline">#79747E</color>
+    <color name="outline_variant">#CAC4D0</color>
 </resources>

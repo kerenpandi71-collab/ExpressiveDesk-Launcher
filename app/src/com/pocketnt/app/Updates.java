@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  * when the user wants it, and Android installs it, which asks and takes only one with the same signature. It can be turned off.
  */
 final class Updates {
-    private static final String REPO = "everettjf/PocketNT";
+    private static final String REPO = "kerenpandi71-collab/ExpressiveDesk-Launcher";
     static final String PAGE = "https://github.com/" + REPO + "/releases/latest";
     private static final int MOST_NOTES = 1 << 20;
     private static final Pattern TAG = Pattern.compile("/releases/tag/v(\\d+(?:\\.\\d+)*)$");

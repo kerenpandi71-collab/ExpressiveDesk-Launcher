@@ -89,6 +89,8 @@ struct Window {
     bool frame_ours = true;    // WM_NCPAINT came to us; otherwise uxtheme draws the frame, but for the scroll bars
     bool nc_active = false;    // the caption shows the window as active
     bool dark = false;         // the program wants a dark caption
+    bool bar_own = false;      // it paints its menu bar itself, see menu_bar_by_program
+    bool bar_asked = false;    // it is painting it
     bool dark_bars = false;    // scroll bars, see match_scroll_bars
     u8 pressed = 0;            // the caption button that is held down, as a hit test code
     // DwmExtendFrameIntoClientArea: how far the frame shows through the client area where the program
@@ -299,6 +301,7 @@ struct Queue {
     sdeque<Msg> events;  // window events for this thread's hooks (events.cpp)
     u64 menu_owner = 0, move_size = 0;  // GUITHREADINFO
     bool paint_pending = false;
+    bool arranges = false;  // the taskbar's thread, until all is in its place on a screen that has changed
     // TrackMouseEvent
     u64 track_hwnd = 0, hover_due = 0;
     u32 track_flags = 0, hover_time = 400;
@@ -360,6 +363,7 @@ void find_narrow_procedures();  // those of a 32-bit program, once
 void repaint_children(Window* w, const Rect& area);  // before w is drawn
 void erase_siblings(Window* w, const Rect& area);
 void invalidate(Window* w, const Rect* r, bool erase, bool children);
+void frame_changed(Window* w);  // it is painted again, and what is in it is not
 // A window of the thread that needs painting, or null.
 Window* window_to_paint(Call& c, u32 tid);
 void paint_frame(Call& c, Window* w);  // by who draws it
@@ -371,6 +375,7 @@ Rect& work_area();  // of the screen: what the taskbar leaves
 Rect beside_maximized(Window* w, int side);
 Rect button_rect(Window* w, u32 hit);           // a caption button by its hit test code; empty if there is none
 void track_button(Call& c, Window* w, u32 hit);     // follows a press on one until the mouse comes up
+bool fills_screen(Window* w);
 bool fit_screen(Window* w, Rect& r);  // whether r, for a window that can be sized, had to be made to fit
 void redraw_title(Window* w);
 void draw_glass(Painter& p, Window* w);         // the frame as extended into the client area
@@ -406,6 +411,7 @@ i32 icon_pixels(u64 hicon, std::vector<u32>& bgra);  // its width and height, 0 
 
 i32 menu_bar_height(Window* w);
 void menu_bar_paint(Painter& p, Window* w, const Rect& bar);
+void menu_bar_by_program(Call& c, Window* w);  // after our own painting; the window can be gone after it
 
 // ---- thread state (message.cpp) -----------------------------------------------------------
 
@@ -583,6 +589,13 @@ struct DisplayRequest {
     std::atomic<u64> until{0};
 };
 
+struct TrayIcon {
+    u64 hwnd = 0, icon = 0;
+    u32 id = 0, callback = 0, version = 0, seq = 0;
+    bool hidden = false;
+    char tip[256]{};
+};
+
 struct Display {
     i32 w = 0, h = 0;  // the screen
     std::atomic<u32> dpi{96};  // shared by the desktop and all its views
@@ -617,6 +630,27 @@ struct Display {
     DisplayRequest requests[32];
     std::atomic<u32> said{0};      // `message` is for the display
     char message[4096];
+    TrayIcon tray[16]{};
+    u32 tray_count = 0;
+    std::atomic<u32> tray_seq{0};
+    std::atomic<u32> notify_seq{0};
+    char notify_title[256]{};
+    char notify_body[512]{};
+    // Zero-readback AHardwareBuffer direct present coordination between guest processes and session host.
+    char session_socket[96];
+    std::atomic<u32> direct_clients{0};
+    std::atomic<u32> direct_next_id{1};
+    std::atomic<u64> direct_blocked{0};  // the window that is not to do so, as something is over it
+    std::atomic<u64> direct_watched{0};  // when somebody last read the screen, or a window of another program
+    // The window whose frames the display has directly from the GPU. What is composed has an old frame there, until `copied`.
+    struct DirectFlip {
+        std::atomic<u32> seq{0};     // of the last frame,
+        std::atomic<u32> copied{0};  // the last one that is in the window's own pixels too,
+        std::atomic<u32> ended{0};   // and the last one that a frame of the usual kind followed
+        u32 swap_id = 0, slot = 0, pid = 0;
+        u64 hwnd = 0, at = 0;        // when, in now_ms()
+        Rect rect{};
+        } direct_flip;
 };
 Display& display();
 // Draws the caret; r: the part of the frame being composed.
@@ -667,6 +701,7 @@ void fill_screen_metrics(u64 psi);  // sysparams.cpp
 void screen_in_monitor();           // shared.cpp
 bool main_window(Window* w);        // one a taskbar would list
 u64 view_of(Window* w);             // the window whose view shows this one, 0: the desktop does
+Window* dialog_of(Window* w);       // the window in a view that this one belongs to and is shown with, null: none
 bool in_front_view(Window* w);      // whether it is where the input goes
 Rect screen_for(Window* w);         // what a maximized window without a caption covers
 void set_view(Window* w, i32 cx, i32 cy);  // 0, 0: back to the desktop

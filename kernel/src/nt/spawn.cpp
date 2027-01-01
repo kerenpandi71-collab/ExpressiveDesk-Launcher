@@ -359,6 +359,34 @@ NTSYS(NtCreateUserProcess) {
     if (pflags & 0x40) spec.protection = protection;  // PROCESS_CREATE_FLAGS_PROTECTED_PROCESS
     spec.image = image_nt.rfind(u"\\??\\", 0) == 0 ? image_nt.substr(4) : image_nt;
     spec.cmdline = ustr(pp, kCmdLine, normalized);
+    // On Linux desktops, redirect `explorer.exe /select,<path>` ("Show in Folder") to the host file manager
+    // while leaving plain `explorer.exe` untouched so Windows File Explorer still works normally.
+    if (win32k::on_desktop() && upcase(spec.image).ends_with(u"\\EXPLORER.EXE") && !spec.cmdline.empty()) {
+        const std::u16string& args = spec.cmdline;
+        size_t pos = 0;
+        while (pos < args.size() && args[pos] == u' ') ++pos;
+        if (pos < args.size() && args[pos] == u'"') {
+            pos = args.find(u'"', pos + 1);
+            pos = pos == std::u16string::npos ? args.size() : pos + 1;
+        } else {
+            pos = args.find(u' ', pos);
+            pos = pos == std::u16string::npos ? args.size() : pos;
+        }
+        while (pos < args.size() && args[pos] == u' ') ++pos;
+        std::u16string rest = args.substr(pos);
+        const std::u16string up = upcase(rest);
+        if (up.starts_with(u"/SELECT,") || up.starts_with(u"/SELECT ")) {
+            rest.erase(0, 8);
+            while (!rest.empty() && (rest.front() == u' ' || rest.front() == u'"')) rest.erase(rest.begin());
+            while (!rest.empty() && (rest.back() == u' ' || rest.back() == u'"')) rest.pop_back();
+            ResolvedPath rp;
+            if (!rest.empty() && nt_success(resolve_nt_path(dos_to_nt(rest), rp)) && !rp.host.empty()) {
+                char real[4096];
+                const std::string host = ::realpath(rp.host.c_str(), real) ? std::string(real) : rp.host;
+                if (win32k::tell_display("reveal " + host)) return 0xC0000120;  // STATUS_CANCELLED
+            }
+        }
+    }
     spec.cwd = ustr(pp, kCurDir, normalized);
     spec.dll_path = ustr(pp, kDllPath, normalized);
     spec.title = ustr(pp, kTitle, normalized);
@@ -385,10 +413,12 @@ NTSYS(NtCreateUserProcess) {
     // A program for the console that is started without a word about its standard handles, and without inheriting any, gets ours.
     // The low two bits: 0 never, 1 if it is for this subsystem, 2 always; then a bit for each handle that is none to pass on.
     if ((std_info & 3) == 2 || ((std_info & 3) == 1 && sec->img.subsystem == std_subsystem)) {
-        const u64 mine = *gp<u64>(process().peb + 0x20);  // ProcessParameters
-        if (!(std_info & 4)) spec.std_in = *gp<u64>(mine + kStdIn);
-        if (!(std_info & 8)) spec.std_out = *gp<u64>(mine + kStdOut);
-        if (!(std_info & 16)) spec.std_err = *gp<u64>(mine + kStdErr);
+        // A 32-bit program has set them in its own PEB, for example when it got a console, and the other one knows nothing of it.
+        const u64 mine = g_wow ? *gp<u32>(process().peb + kWowPeb + 0x10) : *gp<u64>(process().peb + 0x20);  // ProcessParameters
+        auto handle = [&](u64 at, u64 at32) { return g_wow ? static_cast<u64>(static_cast<i64>(*gp<i32>(mine + at32))) : *gp<u64>(mine + at); };
+        if (!(std_info & 4)) spec.std_in = handle(kStdIn, 0x18);
+        if (!(std_info & 8)) spec.std_out = handle(kStdOut, 0x1C);
+        if (!(std_info & 16)) spec.std_err = handle(kStdErr, 0x20);
     }
     spec.console = *gp<u64>(pp + kConsoleHandle);
     spec.console_flags = *gp<u32>(pp + 0x18);

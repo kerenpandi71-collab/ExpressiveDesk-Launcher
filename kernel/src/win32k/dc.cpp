@@ -142,6 +142,14 @@ std::shared_ptr<Dc> dc_get(u64 hdc) {
             if (!t->own_picture)
                 base = intersect_with(shifted(visible_region(w, d->whole, d->clip_children, d->clip_siblings), -d->top_x, -d->top_y),
                                       Rect{0, 0, t->surf_w, t->surf_h});
+            // Themes can paint a Basic caption over the composed one using a window DC.
+            // Protect only standard dialog captions, leaving extended clients and menus alone.
+            if (d->whole && w->top_level() && (w->style() & WS_CAPTION) == WS_CAPTION &&
+                w->cls && w->cls->name == u"#32770" && !(w->style() & WS_MINIMIZE)) {
+                const i32 bottom = r.top + frame_width(w) + dp(23);
+                if (w->client().top >= bottom)
+                    subtract(base, offset(Rect{r.left, r.top, r.right, bottom}, -d->top_x, -d->top_y));
+            }
         }
     } else if (d->surface) {
         base.push_back(Rect{0, 0, d->surface->width, d->surface->height});
@@ -417,6 +425,15 @@ NTSYS(NtGdiSetBrushOrg) {
 
 // NtGdiGetDeviceCaps(hdc, index)
 NTSYS(NtGdiGetDeviceCaps) {
+    if (has_palette()) {  // DirectDraw sets one only where there is one
+        switch (c.arg32(1)) {
+        case 12: return 8;
+        case 38: return 0x7E99 | 0x100;  // RC_PALETTE
+        case 104: return 256;
+        case 106: return 20;  // NUMRESERVED
+        case 108: return 18;
+        }
+    }
     switch (c.arg32(1)) {
     case 0: return 0x4000;  // DRIVERVERSION
     case 2: return 1;     // TECHNOLOGY: DT_RASDISPLAY
