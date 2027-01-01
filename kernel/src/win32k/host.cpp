@@ -54,7 +54,9 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <utility>
 
+#include "../crash.hpp"
 #include "../../../driver/common/sound.hpp"
 #include "../boot.hpp"
 #include "../fs.hpp"
@@ -261,7 +263,10 @@ void accept_direct_android(int listener) {
                     if (c->gone || c->view != view_hwnd || c->ahb_fd >= 0) continue;
                     c->ahb_fd = fd;
                     attached = true;
-                    if (session_has(SLOT_DISPLAY)) display().direct_clients.fetch_add(1, std::memory_order_acq_rel);
+                    if (session_has(SLOT_DISPLAY)) {
+                        display().direct_next_id.fetch_add(1, std::memory_order_relaxed);  // it has none of the images made before
+                        display().direct_clients.fetch_add(1, std::memory_order_acq_rel);
+                    }
                     break;
                 }
             }
@@ -1858,6 +1863,7 @@ void host_main(int liveness, int liveness_write, int w, int h, const std::string
         compose_loop(false);
     }
     if (const char* in = std::getenv("POCKETNT_INPUT")) std::thread(follow_input_file, std::string(in)).detach();
+    std::thread(watch_memory).detach();
     std::thread([liveness, launcher = getppid()] {
         char b;
         while (::read(liveness, &b, 1) < 0 && errno == EINTR) {}
