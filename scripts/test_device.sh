@@ -124,6 +124,7 @@ if command -v zig >/dev/null; then
     guest menulook -luser32 -lgdi32
     guest openmenu -luser32 -lgdi32
     guest darkmenu -luser32 -lgdi32
+    guest darkbar -luser32 -lgdi32 -ldwmapi
     guest links -luser32
     guest sparse
     guest cases -ladvapi32 -luser32
@@ -180,6 +181,7 @@ if command -v zig >/dev/null; then
     guest times
     guest display -ldxgi -luser32
     guest modes -lddraw -ld3d9 -ld3d11 -ldxgi -luser32 -lgdi32
+    guest oldscreen tests/guest/src/oldscreen9.cpp -lddraw -ld3d9 -luser32 -lgdi32
     guest video -ld3d11 -ld3dcompiler_47 -ldxguid -luuid
     guest textscale -luser32 -lgdi32
     guest placement -luser32
@@ -220,6 +222,7 @@ if command -v zig >/dev/null; then
     guest limited -ladvapi32
     guest poweroff -lntdll  # ends the tests that start the desktop
     guest owners -ladvapi32
+    guest useracl -ladvapi32
     guest family -luser32
     guest todesktop -luser32
     guest reframe -luser32 -lgdi32
@@ -251,6 +254,7 @@ if command -v zig >/dev/null; then
     guest rows -ld3d11
     guest sound -lole32 -lwinmm -luser32 -lmf -lmfplat -lmfuuid -ldsound -ldxguid -luuid
     guest wavenames -lole32 -lwinmm
+    guest loopback -lole32 -luuid
     guest speech -lole32 -luuid
     guest fixeddll
     guest nesting -luser32
@@ -280,6 +284,7 @@ for n in "${names[@]}"; do
         [ -n "${OLD_CPU:-}" ] && env+=" POCKETNT_OLD_CPU=1"
         [ -n "${UNTRAPPED:-}" ] && env+=" POCKETNT_UNTRAPPED=1"
         [ "$n" = dpi ] && env+=" POCKETNT_DPI=192 POCKETNT_SCREEN_SIZE=2560x1600"
+        [ "$n" = gpu ] && env+=" POCKETNT_GPU_LACKS=transcode"  # its block scenes compare random bytes with WARP
         [[ $n == powersettings || $n == typing ]] && env+=" POCKETNT_INPUT=rootfs/t/input.txt"
         [ "$n" = langswitch ] && env+=" POCKETNT_KEYBOARD=00000409,00000419 POCKETNT_KEYBOARD_EXTRA=00000409,0000040D,0002040D POCKETNT_CTRL_SHIFT_LAYOUT=1 POCKETNT_INPUT=rootfs/t/input.txt"
         [ "$n" = direction ] && env+=" POCKETNT_KEYBOARD=00000409,0000040D,0002040D POCKETNT_INPUT=rootfs/t/input.txt"

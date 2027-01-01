@@ -279,7 +279,7 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
             PN_INFO("[file] device %s is not available", narrow(rp.device).c_str());
             return st::OBJECT_NAME_NOT_FOUND;
         }
-        f->nt_path = path;
+        if (f->dev != Device::Pipe || f->nt_path.empty()) f->nt_path = path;  // the end of a pipe has its name already
         f->options = options;
         put_word(handle_out, handles().insert(f, access, handle_attributes(attrs)));
         put_iosb(iosb, st::SUCCESS, opened);
@@ -384,6 +384,10 @@ static std::shared_ptr<File> file_of(u64 h, NTSTATUS& s) { return ref_as<File>(h
 // what follows: the event, the APC, or a packet at the port the file is associated with.
 void complete_io(Call& c, u64 event, u64 iosb, NTSTATUS s, u64 info) {
     put_iosb(iosb, s, info);
+    // On Windows, synchronous NT_ERROR returns (including STATUS_END_OF_FILE) never
+    // signal the event or queue an APC / IOCP packet; callers treat them as completed
+    // immediately and may free the OVERLAPPED / TP_IO right away.
+    if (s >= 0xC0000000) return;
     std::shared_ptr<Event> ev;
     NTSTATUS es;
     if (event) ev = ref_as<Event>(event, ObjType::Event, es);
@@ -1367,6 +1371,7 @@ NTSYS(NtDeviceIoControlFile) {
         return s;
     }
     if (f->dev == Device::Pad) {
+        if (c.arg32(5) == kPadWait) return pad_wait(c, f, c.arg(8), c.arg32(9));
         u64 info = 0;
         s = pad_ioctl(*f, c.arg32(5), c.arg(6), c.arg32(7), c.arg(8), c.arg32(9), info);
         if (nt_success(s)) complete_io(c, c.arg(1), c.arg(4), s, info);

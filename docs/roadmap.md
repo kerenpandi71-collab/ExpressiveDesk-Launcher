@@ -301,30 +301,20 @@ Icons that were blank ([#895](https://github.com/everettjf/PocketNT/issues/895))
 
 - Windows is not installed on a Mac with an M1 ([#917](https://github.com/everettjf/PocketNT/issues/917)): it works here, also with as little memory. Setup now keeps a log, for which this waits.
 
-## 0.5.6: Repairs for the Mac and LibreOffice, and sound
+## 0.5.6: Repairs for the Mac and LibreOffice, and sound (done)
 
 Again something could not wait: on a Mac, Windows was not installed when the app was where apps usually are ([#986](https://github.com/everettjf/PocketNT/issues/986)), and LibreOffice's windows stayed empty in dark colors ([#982](https://github.com/everettjf/PocketNT/issues/982)). The rest of the plan moves on by one version.
 
 - Both of these, and a setup that does not end where there is a file *PocketNT* among the phone's downloads ([#990](https://github.com/everettjf/PocketNT/issues/990), [#954](https://github.com/everettjf/PocketNT/issues/954)).
 - Nine pull requests that were ready, three of them about sound: [#976](https://github.com/everettjf/PocketNT/pull/976), [#977](https://github.com/everettjf/PocketNT/pull/977), [#978](https://github.com/everettjf/PocketNT/pull/978).
 
-## 0.5.7: Graphics and games
+## 0.5.7: Graphics and games (done)
 
-- Pictures that stay on the GPU ([#881](https://github.com/everettjf/PocketNT/pull/881), [#890](https://github.com/everettjf/PocketNT/pull/890)), and textures as ASTC where they are faster ([#807](https://github.com/everettjf/PocketNT/pull/807)).
-- Vulkan for Windows programs, complete enough to be on: [#717](https://github.com/everettjf/PocketNT/issues/717), Blender and others wait for it.
-- Old games that end while they look at the graphics card ([#879](https://github.com/everettjf/PocketNT/issues/879)), and Cloud Genshin, whose test of video decoding fails ([#707](https://github.com/everettjf/PocketNT/issues/707)).
-- **First, what 0.5.x made worse or left half done:** the gamepad on the screen, which does nothing in some games ([#971](https://github.com/everettjf/PocketNT/issues/971)); sound that comes later since 0.5.1 ([#970](https://github.com/everettjf/PocketNT/issues/970)) and still clicks ([#841](https://github.com/everettjf/PocketNT/issues/841)); and .NET
-  programs whose window paints only where something moves ([#897](https://github.com/everettjf/PocketNT/issues/897), [#417](https://github.com/everettjf/PocketNT/issues/417)).
-- A game that makes a whole phone with Adreno stand still ([#966](https://github.com/everettjf/PocketNT/issues/966)), and games that ask how much memory the graphics card has ([#827](https://github.com/everettjf/PocketNT/issues/827)). Games in full screen let Task Manager in front ([#964](https://github.com/everettjf/PocketNT/issues/964)).
-- A counter of frames ([#738](https://github.com/everettjf/PocketNT/issues/738)), and faster Direct3D 9.
-- Most reports of this kind come from Adreno, and there is no such phone here to test on. That decides how far this version gets.
+Older games in full screen, frames without a copy, and most of what had a known cause. The [changelog](../CHANGELOG.md) has all of it. Not finished:
 
-- The part that draws ends by itself on the Mali-G610 and G68 ([#404](https://github.com/everettjf/PocketNT/issues/404), [#449](https://github.com/everettjf/PocketNT/issues/449)).
-- Less memory for programs before the whole phone stands still ([#409](https://github.com/everettjf/PocketNT/issues/409)).
-
-**Programs that end.** Each has to be installed and looked at by itself: Blender 3.6 for x64 ([#695](https://github.com/everettjf/PocketNT/issues/695)), Argus ([#533](https://github.com/everettjf/PocketNT/issues/533), [#883](https://github.com/everettjf/PocketNT/issues/883)), Edge's sign-in ([#681](https://github.com/everettjf/PocketNT/issues/681)), Navicat ([#647](https://github.com/everettjf/PocketNT/issues/647)), AVEVA E3D ([#722](https://github.com/everettjf/PocketNT/issues/722)),
-DICloak ([#660](https://github.com/everettjf/PocketNT/issues/660)), MetaTrader's Expert Advisors ([#605](https://github.com/everettjf/PocketNT/issues/605)), Douyin and Soda Music ([#627](https://github.com/everettjf/PocketNT/issues/627), [#448](https://github.com/everettjf/PocketNT/issues/448)), Steam's window ([#529](https://github.com/everettjf/PocketNT/issues/529)), pictures from the phone's camera ([#644](https://github.com/everettjf/PocketNT/issues/644)), UltraViewer ([#909](https://github.com/everettjf/PocketNT/issues/909)), and what packers find
-different from Windows ([#613](https://github.com/everettjf/PocketNT/issues/613), [#433](https://github.com/everettjf/PocketNT/issues/433)), as far as it is a plain fault of ours. Protections are not worked around.
+- Firefox draws WebGL with the GPU only where its own list allows it. Mali and PowerVR are not on it; for Adreno it waits for a word ([#1034](https://github.com/everettjf/PocketNT/issues/1034)).
+- What is said for older Vulkan drivers ([#692](https://github.com/everettjf/PocketNT/issues/692), [#1021](https://github.com/everettjf/PocketNT/issues/1021), [#1035](https://github.com/everettjf/PocketNT/issues/1035)) and for games that look at the graphics card ([#827](https://github.com/everettjf/PocketNT/issues/827), [#879](https://github.com/everettjf/PocketNT/issues/879)) waits for those who have the phone or the game.
+- The rest has moved to 0.5.9.
 
 ## 0.5.8: Devices and touch
 
@@ -333,6 +323,26 @@ different from Windows ([#613](https://github.com/everettjf/PocketNT/issues/613)
 - **The camera** ([#282](https://github.com/everettjf/PocketNT/issues/282), [#965](https://github.com/everettjf/PocketNT/pull/965)) and **network drives** ([#446](https://github.com/everettjf/PocketNT/issues/446), [#929](https://github.com/everettjf/PocketNT/pull/929)): both have come as pull requests, and are reviewed for this version.
 - The battery in the taskbar ([#968](https://github.com/everettjf/PocketNT/issues/968)), and the row of keys of an external keyboard, which covers the taskbar ([#678](https://github.com/everettjf/PocketNT/issues/678)).
 - Then other USB devices ([#453](https://github.com/everettjf/PocketNT/issues/453), [#506](https://github.com/everettjf/PocketNT/issues/506)) and MIDI ([#379](https://github.com/everettjf/PocketNT/issues/379)).
+
+## 0.5.9: Graphics and games, the rest
+
+- Vulkan for Windows programs, complete enough to be on: [#717](https://github.com/everettjf/PocketNT/issues/717), Blender for ARM64 ([#713](https://github.com/everettjf/PocketNT/issues/713)) and others wait for it. OpenGL 4.3 comes after it, for programs that know nothing else.
+- Cloud Genshin, whose test of video decoding fails ([#707](https://github.com/everettjf/PocketNT/issues/707)).
+- Edge and Chrome end on newer Huawei phones, always at the same place ([#991](https://github.com/everettjf/PocketNT/issues/991)).
+- .NET programs whose window paints only where something moves ([#897](https://github.com/everettjf/PocketNT/issues/897), [#417](https://github.com/everettjf/PocketNT/issues/417)).
+- A program must not end the whole session ([#1039](https://github.com/everettjf/PocketNT/issues/1039)).
+- On Linux the menu does not open for a user with KDE ([#1042](https://github.com/everettjf/PocketNT/issues/1042)).
+- Speed where the processor hardly works and the pictures are still slow, as in Trials Evolution ([#1036](https://github.com/everettjf/PocketNT/issues/1036)).
+- Layouts of the gamepad and the keys on the screen that can be saved and chosen ([#1010](https://github.com/everettjf/PocketNT/issues/1010)).
+- A game that makes a whole phone with Adreno stand still ([#966](https://github.com/everettjf/PocketNT/issues/966)). Games in full screen let Task Manager in front ([#964](https://github.com/everettjf/PocketNT/issues/964)).
+- A counter of frames ([#738](https://github.com/everettjf/PocketNT/issues/738)).
+- Most reports of this kind come from Adreno, and there is no such phone here to test on. That decides how far this version gets.
+- The part that draws ends by itself on the Mali-G610 and G68 ([#404](https://github.com/everettjf/PocketNT/issues/404), [#449](https://github.com/everettjf/PocketNT/issues/449)).
+- Less memory for programs before the whole phone stands still ([#409](https://github.com/everettjf/PocketNT/issues/409)).
+
+**Programs that end.** Each has to be installed and looked at by itself: Argus ([#533](https://github.com/everettjf/PocketNT/issues/533), [#883](https://github.com/everettjf/PocketNT/issues/883)), Edge's sign-in ([#681](https://github.com/everettjf/PocketNT/issues/681)), Navicat ([#647](https://github.com/everettjf/PocketNT/issues/647)), AVEVA E3D ([#722](https://github.com/everettjf/PocketNT/issues/722)),
+DICloak ([#660](https://github.com/everettjf/PocketNT/issues/660)), MetaTrader's Expert Advisors ([#605](https://github.com/everettjf/PocketNT/issues/605)), Douyin and Soda Music ([#627](https://github.com/everettjf/PocketNT/issues/627), [#448](https://github.com/everettjf/PocketNT/issues/448)), Steam's window ([#529](https://github.com/everettjf/PocketNT/issues/529)), pictures from the phone's camera ([#644](https://github.com/everettjf/PocketNT/issues/644)), UltraViewer ([#909](https://github.com/everettjf/PocketNT/issues/909)), and what packers find
+different from Windows ([#613](https://github.com/everettjf/PocketNT/issues/613), [#433](https://github.com/everettjf/PocketNT/issues/433)), as far as it is a plain fault of ours. Protections are not worked around.
 
 **Without a version yet,** though people ask for them: Direct3D 12 ([#235](https://github.com/everettjf/PocketNT/issues/235), [#455](https://github.com/everettjf/PocketNT/issues/455)), OpenGL 4.3 ([#713](https://github.com/everettjf/PocketNT/issues/713)), printing ([#969](https://github.com/everettjf/PocketNT/issues/969)), several
 desktops ([#696](https://github.com/everettjf/PocketNT/issues/696)), programs in windows of their own on Linux ([#859](https://github.com/everettjf/PocketNT/issues/859)), and virtual network adapters for VPN programs ([#892](https://github.com/everettjf/PocketNT/issues/892)).

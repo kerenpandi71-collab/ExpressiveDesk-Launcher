@@ -5,6 +5,12 @@
 - Replaced upstream PocketNT website and automation with ExpressiveDesk project files.
 - Updated the application name and repository links.
 - Added a Material You tonal theme, rounded controls, a new splash animation, and a new launcher icon.
+- Added a persistent FPS overlay for the whole Windows desktop.
+
+## PocketNT 0.5.7
+
+- Improved Direct3D 8/9, GPU presentation, compressed textures, and gamepad support.
+- Improved Blender, Sublime Text, OpenSSH, fonts, transparency, and audio latency.
 
 ## PocketNT 0.5.6
 

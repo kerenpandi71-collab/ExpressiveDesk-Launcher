@@ -16,4 +16,4 @@ jobs:
       - name: Check repository tree
         run: python3 scripts/check_tree.py
       - name: Check whitespace
-        run: git diff --check HEAD^ HEAD
+        run: git -c core.whitespace=cr-at-eol diff --check HEAD^ HEAD

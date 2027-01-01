@@ -176,7 +176,7 @@ Environment variables for debugging:
 | `POCKETNT_GPU_CACHE=FILE` | where the pipelines that the GPU's driver has made are kept; without it `rootfs.pipelines`, beside the root |
 | `POCKETNT_GPU_CRASH=N` | for tests: the GPU process crashes while it makes the n-th pipeline, as some drivers do; the next one leaves that pipeline out |
 | `POCKETNT_GPU_SPIRV=DIR` | the SPIR-V of every shader is written there, for `spirv-dis` and `spirv-val` of the NDK |
-| `POCKETNT_GPU_LACKS=null,d24` | the GPU is one without these: `null` descriptors, instance `divisor`, `demote`, 24 bits of depth (`d24`), texels of alpha alone (`a8`), images of three 32-bit numbers (`rgb32`), of four bits a colour in the order that Direct3D has (`4444`), the block formats 1 to 3 (`bc`), 4 and 5 (`rgtc`), 6 and 7 (`bptc`), typed buffers that begin at any 16 bytes (`align`: only at 64), images it can compress (`compression`), vertex buffers that keep their strides (`strides`: older drivers of Mali mix them up), typed buffers of more than 65536 texels in one view (`texels`: PowerVR has no more), geometry shaders (`geometry`: Metal), stream output (`streams`: Metal), draws of as many vertices as were streamed out (`streamed`: Mali), clip distances (`clip`: Mali). `zero`: new images are magenta, which shows who counts on zeros |
+| `POCKETNT_GPU_LACKS=null,d24` | the GPU is one without these: `null` descriptors, instance `divisor`, `demote`, 24 bits of depth (`d24`), texels of alpha alone (`a8`), images of three 32-bit numbers (`rgb32`), of four bits a colour in the order that Direct3D has (`4444`), the block formats 1 to 3 (`bc`; `transcode`: nor ASTC in the place of BC1), 4 and 5 (`rgtc`), 6 and 7 (`bptc`), typed buffers that begin at any 16 bytes (`align`: only at 64), images it can compress (`compression`), vertex buffers that keep their strides (`strides`: older drivers of Mali mix them up), typed buffers of more than 65536 texels in one view (`texels`: PowerVR has no more), geometry shaders (`geometry`: Metal), stream output (`streams`: Metal), draws of as many vertices as were streamed out (`streamed`: Mali), clip distances (`clip`: Mali). `zero`: new images are magenta, which shows who counts on zeros |
 
 `--system` runs a program as the system account, as services run.
 
@@ -208,6 +208,7 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 | `timer` | The frequency that the processor says is the one that Windows says, whichever core a program runs on, and locks hold that many threads fight for, as ntdll counts on that frequency there |
 | `sound` | Playing by WASAPI, waveOut, DirectSound and Media Foundation, and what comes out |
 | `wavenames` | A wave device says which audio endpoint it is, as `waveOutMessage` and `waveInMessage` ask |
+| `loopback` | Low-latency WASAPI buffers, loopback capture of what plays, and smooth start/stop ramps |
 | `speech` | Windows speaks a text aloud |
 | `shortdib` | Bitmaps with less memory than their headers say |
 | `stackend` | The end of a stack is an exception that programs can handle |
@@ -233,6 +234,7 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 | `video` | A Direct3D device for video, and what 11.1 added: part of a view cleared, constants from an offset |
 | `textscale` | Text under a world transform that enlarges, as Qt draws it |
 | `owners` | Whose the folders of Windows are, and what users may do there |
+| `useracl` | A file a program creates in the user's own folder: its owner and DACL are the user, SYSTEM and Administrators, and no one else |
 | `folders` | The folders every Windows has are there: the common files, the public ones, the user's |
 | `records` | OLE DB and ADO are there: a table in memory gets three records and sorts them |
 | `packet` | Characters that no key stands for |

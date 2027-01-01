@@ -30,6 +30,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -48,6 +49,7 @@ import java.util.List;
 /** The Windows desktop, and before there is one, its setup. */
 public final class MainActivity extends PanelActivity {
     private Setup setup;
+    private DesktopFpsOverlay fpsOverlay;
     private volatile StartView start;  // over everything while the app starts
     private long firstFrame;
     private volatile boolean seen;       // the desktop, since the session was started
@@ -85,6 +87,7 @@ public final class MainActivity extends PanelActivity {
     @Override
     public void onFrame(Bitmap frame) {
         super.onFrame(frame);
+        if (fpsOverlay != null && isShown()) fpsOverlay.onFrame();
         if (seen || session.hasShell()) return;
         long now = SystemClock.uptimeMillis();
         if (firstFrame == 0) firstFrame = now;
@@ -177,6 +180,7 @@ public final class MainActivity extends PanelActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        clearFpsOverlay();
         main.removeCallbacks(tooLong);
         if (setup != null) setup.cancel();
         if (usbReceiverRegistered) {
@@ -193,6 +197,7 @@ public final class MainActivity extends PanelActivity {
 
     /** `again` replaces the Windows there is, and can still go back to it. */
     private void showSetup(boolean reimport, boolean again) {
+        clearFpsOverlay();
         setup = new Setup(this, session.kernel, () -> {
             setup = null;
             showDesktop();
@@ -219,8 +224,21 @@ public final class MainActivity extends PanelActivity {
 
     // ---- The desktop ----
 
+    private void clearFpsOverlay() {
+        if (fpsOverlay == null) return;
+        fpsOverlay.close();
+        fpsOverlay = null;
+    }
+
     private void showDesktop() {
+        clearFpsOverlay();
         showPanel();
+        fpsOverlay = new DesktopFpsOverlay(this);
+        FrameLayout.LayoutParams fpsAt = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        fpsAt.setMargins(dp(12), dp(12), dp(12), 0);
+        ((FrameLayout) panel.getParent()).addView(fpsOverlay, fpsAt);
         panel.typingHeight(typingHeight());
         makeBar();
         ProgramActivity.offerApps(this);
