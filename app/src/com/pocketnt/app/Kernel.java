@@ -29,7 +29,17 @@ final class Kernel {
     static final String TAG = "PocketNT";
 
     private final Context ctx;
-    private Process proc;
+    private volatile Process proc;
+    private volatile boolean starting;  // a start is queued or launching
+    // Everything slow (stopping a session, scanning /proc, refreshing the shell's
+    // programs, rotating and appending the log) runs here, in order, never on the
+    // main thread: doing it there froze input for seconds (ANR, main thread 94%).
+    private final java.util.concurrent.ExecutorService work =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "pocketnt-kernel");
+                t.setDaemon(true);
+                return t;
+            });
     private String socket;
     private volatile boolean driveD;
     private volatile UsbOpticalBridge usbBridge;
@@ -75,7 +85,11 @@ final class Kernel {
         WindowsDocuments.changed(ctx);
     }
 
-    /** Finishes what replaceRoot() began, at the next start if the app ended in between. */
+    void tidyAsync() { work.execute(this::tidy); }
+
+    void killStraysAsync() { work.execute(this::killStrays); }
+
+    /** Finishes what replaceRoot() began, at the next start if the app ended in between. Background only. */
     void tidy() {
         File old = oldRoot();
         if (!old.exists()) return;
@@ -120,11 +134,31 @@ final class Kernel {
     private void nextLog() {
         for (int i = LOGS - 1; i > 0; i--) if (log(i - 1).isFile() && !log(i - 1).renameTo(log(i))) log(i).delete();
         log().delete();
+        for (int i = 1; i < LOGS; i++) trimLog(log(i));
         note("PocketNT " + Updates.version(ctx) + (Gpu.unfit() ? ", without the GPU" : ""));
     }
 
-    /** A line of the app's own in the log. */
+    /** Keeps a kept log bounded: past 4 MB only its last megabyte stays. Background only. */
+    private static void trimLog(File f) {
+        try {
+            if (!f.isFile() || f.length() <= 4_000_000) return;
+            byte[] tail;
+            try (java.io.RandomAccessFile in = new java.io.RandomAccessFile(f, "r")) {
+                in.seek(f.length() - 1_000_000);
+                tail = new byte[1_000_000];
+                in.readFully(tail);
+            }
+            Files.write(f.toPath(), tail);
+        } catch (IOException ignored) {
+        }
+    }
+
+    /** A line of the app's own in the log. Queued: callers may be the main thread. */
     private void note(String what) {
+        work.execute(() -> noteNow(what));
+    }
+
+    private void noteNow(String what) {
         try {
             Files.write(log().toPath(), String.format(java.util.Locale.ROOT, "[app] %s, %.3f in this log: %s\n",
                     java.time.Instant.now(), SystemClock.uptimeMillis() % 10_000_000 / 1000.0, what).getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
@@ -157,7 +191,8 @@ final class Kernel {
             if (!to.getParentFile().isDirectory()) continue;
             try (InputStream in = ctx.getAssets().open(name)) {
                 byte[] now = readAll(in);
-                if (to.isFile() && Arrays.equals(now, Files.readAllBytes(to.toPath()))) continue;
+                if (to.isFile() && to.length() == now.length
+                        && Arrays.equals(now, Files.readAllBytes(to.toPath()))) continue;
                 Files.write(part.toPath(), now);
                 if (!part.renameTo(to)) throw new IOException("rename " + part);
                 Log.i(TAG, "updated " + name);
@@ -174,8 +209,20 @@ final class Kernel {
         return all.toByteArray();
     }
 
-    synchronized boolean running() {
-        return proc != null && proc.isAlive();
+    boolean running() {
+        Process p = proc;
+        return starting || (p != null && p.isAlive());
+    }
+
+    /** Waits until everything queued so far (a stop, say) has run. Background threads only. */
+    void awaitWork() {
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        work.execute(done::countDown);
+        try {
+            done.await(30, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     void setUsbBridge(UsbOpticalBridge bridge) {
@@ -210,15 +257,36 @@ final class Kernel {
 
     /**
      * Starts a session with a display of the given size and DPI, ending one that runs. `ended` runs when its process has ended by
-     * itself, on a thread of its own.
+     * itself, on a thread of its own. Only the socket's name is settled here, on the caller's thread; stopping the old
+     * session, refreshing programs and launching the process happen on the kernel thread, so the main thread (and input)
+     * never waits for them. The link retries connecting until the host is there.
      */
-    synchronized void start(int width, int height, int dpi, Runnable ended) throws IOException {
-        stop();
+    void start(int width, int height, int dpi, Runnable ended) throws IOException {
         String unfit = unfit(ctx);
         if (unfit != null) throw new IOException(unfit);
+        synchronized (this) {
+            socket = "pocketnt." + android.os.Process.myPid() + "." + System.nanoTime();
+        }
+        String name = socket();
+        starting = true;
+        work.execute(() -> {
+            try {
+                startNow(width, height, dpi, name, ended);
+            } catch (IOException | RuntimeException e) {
+                starting = false;
+                Log.i(TAG, "not started: " + e);
+                noteNow("not started: " + e.getMessage());
+                ended.run();
+            }
+        });
+    }
+
+    /** Background only (the kernel thread). */
+    private void startNow(int width, int height, int dpi, String name, Runnable ended) throws IOException {
+        stopNow();
+        killStrays();
         nextLog();
         updatePrograms();
-        socket = "pocketnt." + android.os.Process.myPid() + "." + System.nanoTime();
         List<String> cmd = new ArrayList<>();
         cmd.add(binary().getAbsolutePath());
         cmd.add("--root");
@@ -237,7 +305,7 @@ final class Kernel {
         cmd.add("-v");
         cmd.add("--no-console");
         cmd.add("--session");
-        cmd.add(socket);
+        cmd.add(name);
         ProcessBuilder pb = new ProcessBuilder(cmd)
                 .directory(ctx.getFilesDir())
                 .redirectErrorStream(true)
@@ -265,17 +333,20 @@ final class Kernel {
         exit = null;
         seen = 0;
         began = SystemClock.elapsedRealtime();
-        Process p = proc = pb.start();
+        Process p = pb.start();
+        proc = p;
+        starting = false;
         new Thread(() -> {
             try {
                 int code = p.waitFor();
+                String last = lastLine();  // file I/O, before taking the lock the main thread needs
                 synchronized (this) {
                     if (proc != p) return;  // we ended it
-                    why = lastLine();
+                    why = last;
                     exit = code;
-                    note("ended with " + code);
                     notifyAll();
                 }
+                note("ended with " + code);
                 Log.i(TAG, "the session ended with " + code);
                 ended.run();
             } catch (InterruptedException ignored) {
@@ -296,10 +367,11 @@ final class Kernel {
         return seen != 0;
     }
 
-    /** The session's connection broke: gives its process a moment to end, so that it is known how. */
-    synchronized void awaitExit() {
+    /** The session's connection broke: gives its process a moment to end, so that it is known how. Never holds the lock while waiting. */
+    void awaitExit() {
+        Process p = proc;
         try {
-            if (proc != null && exit == null) wait(1000);
+            if (p != null && exit == null) p.waitFor(1, java.util.concurrent.TimeUnit.SECONDS);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
@@ -326,7 +398,15 @@ final class Kernel {
     /** The kernel's last words, when it could not go on. */
     private String lastLine() {
         try {
-            String[] lines = new String(Files.readAllBytes(log().toPath()), java.nio.charset.StandardCharsets.UTF_8).trim().split("\n");
+            // Only the tail: the whole log can be megabytes and this must stay cheap.
+            byte[] tail;
+            try (java.io.RandomAccessFile in = new java.io.RandomAccessFile(log(), "r")) {
+                long from = Math.max(0, in.length() - 8192);
+                tail = new byte[(int) (in.length() - from)];
+                in.seek(from);
+                in.readFully(tail);
+            }
+            String[] lines = new String(tail, java.nio.charset.StandardCharsets.UTF_8).trim().split("\n");
             String last = Report.plain(lines[lines.length - 1]);
             return last.substring(0, Math.min(last.length(), 200));
         } catch (IOException e) {
@@ -347,29 +427,37 @@ final class Kernel {
         return driveD;
     }
 
-    /** Waits for a session that is ending by itself, then tidies up. */
-    synchronized void finish() {
+    /** Waits for a session that is ending by itself, then tidies up. Called off the main thread; never holds the lock while waiting. */
+    void finish() {
+        Process p = proc;
         try {
-            if (proc != null) proc.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
+            if (p != null) p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
         stop();
     }
 
-    synchronized void stop() {
-        if (proc == null) return;
-        proc.destroy();
+    /** Ends the session on the kernel thread; a start queued after it runs after it, in order. Safe on the main thread. */
+    void stop() {
+        work.execute(this::stopNow);
+    }
+
+    /** Background only (the kernel thread). */
+    private void stopNow() {
+        Process p = proc;
+        proc = null;
+        if (p == null) return;
+        p.destroy();
         try {
-            if (!proc.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) proc.destroyForcibly();
+            if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
-        proc = null;
         killStrays();
     }
 
-    /** Ends kernel processes left behind by an app process that died. */
+    /** Ends kernel processes left behind by an app process that died. Background only: it scans /proc. */
     void killStrays() {
         List<String> ours = Arrays.asList(binary().getAbsolutePath(),
                 new File(binary().getParentFile(), "libpntsetup.so").getAbsolutePath());

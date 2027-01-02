@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.3
+
+- **No more freezing on touch (ANR)**: starting and stopping Windows, scanning for stray kernels, refreshing the shell's programs and writing the log now happen on a background thread instead of the main thread, which used to block input for seconds. Caret/cursor reports from the host are coalesced instead of flooding the main thread at frame rate, pointer moves are dropped when the input queue is already deep, a busy main thread no longer stalls the frame link, and the log is trimmed to a bounded size.
+- **TinyDroid + microG** in the menu: runs a TinyDroid (tinydroidmicrog) folder placed in Windows (`C:\Tinydroid`, Desktop or Downloads) with the `--pocketnt` preset, explains installing microG (GmsCore, then GsfProxy, then FakeStore) and Aurora Store from their official sources, and copies/shares the `gamelog:` lines from `tinydroid.log`. TinyDroid's roughly 100 MB of program and image are deliberately not bundled into the APK.
+
 ## 0.5.2
 
 **Graphics**

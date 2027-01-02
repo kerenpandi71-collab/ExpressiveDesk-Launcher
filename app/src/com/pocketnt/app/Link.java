@@ -113,7 +113,14 @@ final class Link {
     private int dpi;  // desktop only, zero to keep the current DPI
     private int width, height;  // of the display, 0 while nobody sees it
     // Lines go out in order on one thread, so a drag never overtakes the tap before it.
-    private final ExecutorService out = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ThreadPoolExecutor out = new java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0, java.util.concurrent.TimeUnit.MILLISECONDS,
+            new java.util.concurrent.LinkedBlockingQueue<>(), r -> {
+                Thread t = new Thread(r, "pocketnt-out");
+                t.setDaemon(true);
+                return t;
+            });
+    private volatile int queuedButtons = -1;  // buttons of the newest queued pointer line
     private volatile boolean open = true;
     private volatile boolean ended;
     private volatile LocalSocket socket;
@@ -417,7 +424,14 @@ final class Link {
         Rect changed = new Rect(x, y, x + w, y + h);
         synchronized (DRAWN) {
             try {
-                while (DRAWN.contains(next)) DRAWN.wait();
+                // Bounded: if the main thread is busy, show the frame anyway rather
+                // than stall the link (and with it the host) behind it.
+                long until = System.nanoTime() + 100_000_000L;
+                while (DRAWN.contains(next)) {
+                    long left = (until - System.nanoTime()) / 1_000_000L;
+                    if (left <= 0) break;
+                    DRAWN.wait(left);
+                }
             } catch (InterruptedException e) {
                 return;
             }
@@ -549,6 +563,16 @@ final class Link {
 
     private void send(String line) {
         if (!open) return;
+        if (line.startsWith("m ")) {
+            // Pointer moves arrive faster than a busy host takes them. When the
+            // queue is already deep, a move with the same buttons as the newest
+            // queued one adds nothing the next move will not say: drop it, so
+            // input latency stays bounded instead of growing without limit.
+            String[] f = line.split(" ");
+            int buttons = f.length > 3 ? Integer.parseInt(f[3]) : 0;
+            if (buttons == queuedButtons && out.getQueue().size() > 32) return;
+            queuedButtons = buttons;
+        }
         out.execute(() -> {
             try {
                 synchronized (connected) {

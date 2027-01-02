@@ -64,11 +64,11 @@ public final class MainActivity extends PanelActivity {
         // `adb shell am start -S -n com.pocketnt.app/.MainActivity --ez import true`
         // (re)imports a pushed rootfs.tar, replacing an installed root.
         boolean reimport = getIntent().getBooleanExtra("import", false) && session.kernel.importTar().isFile();
-        session.kernel.tidy();
+        session.kernel.tidyAsync();
         if (session.kernel.installed() && !reimport) {
             showDesktop();
         } else {
-            session.kernel.killStrays();
+            session.kernel.killStraysAsync();
             showSetup(reimport, false);
         }
         if (fresh) {
@@ -102,11 +102,15 @@ public final class MainActivity extends PanelActivity {
     }
 
     private void seen() {
-        seen = true;
-        Star.countStart(this);
-        matchStar();
-        session.kernel.hasDesktop();
-        main.postDelayed(this::onSeen, 200);  // it draws itself first
+        // Called from the link's thread (onFrame/onShell): views belong to the main thread.
+        main.post(() -> {
+            if (seen) return;
+            seen = true;
+            Star.countStart(this);
+            matchStar();
+            session.kernel.hasDesktop();
+            main.postDelayed(this::onSeen, 200);  // it draws itself first
+        });
     }
 
     @Override
@@ -297,6 +301,7 @@ public final class MainActivity extends PanelActivity {
         addCaptureButton();
         if (Language.canChoose()) barButton(R.string.language_app, R.drawable.ic_menu_language, () -> Language.choose(this));
         barButton(R.string.bar_clean, R.drawable.ic_menu_clean, () -> Cleanup.show(this));
+        barButton(R.string.bar_tinydroid, R.drawable.ic_menu_programs, () -> TinyDroid.show(this));
         barButton(R.string.bar_log, R.drawable.ic_menu_log, this::showLog);
         barButton(R.string.bar_again, R.drawable.ic_menu_again, () -> showSetup(false, true));
         updateLine = barButton(R.string.about_updates, R.drawable.ic_menu_update, () -> Updates.lookNow(this));

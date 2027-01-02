@@ -50,6 +50,7 @@ final class Cleanup {
         a.session.stop();
         ProgressDialog wait = ProgressDialog.show(a, null, a.getString(R.string.clean_doing), true, false);
         new Thread(() -> {
+            a.session.kernel.awaitWork();  // Windows has really stopped before its files go
             long freed = go(root, true);
             a.runOnUiThread(() -> {
                 Toast.makeText(a, a.getString(R.string.clean_done, Formatter.formatShortFileSize(a, freed)), Toast.LENGTH_LONG).show();

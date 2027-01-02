@@ -125,8 +125,7 @@ final class Session implements Link.Listener {
         if (running()) return;
         if (link != null) link.close();
         link = null;
-        kernel.killStrays();
-        windows.clear();
+        windows.clear();  // stray kernels are ended on the kernel thread, before the new one starts
         icons.clear();
         frontWindow = 0;
         shellThere = false;

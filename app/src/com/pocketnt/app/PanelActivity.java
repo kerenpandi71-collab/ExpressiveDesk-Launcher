@@ -1385,39 +1385,73 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (p != null) p.show(frame);
     }
 
+    // The host reports caret/cursor/touch-kind at frame rate. Posting one main-thread
+    // runnable per report flooded the input queue (ANR); only the newest of each is
+    // kept and a single runnable applies them.
+    private final Object pendingLock = new Object();
+    private boolean pendingPosted;
+    private Rect pendingCaret, pendingCaretWindow, pendingClip;
+    private boolean pendingKind, pendingDrags;
+    private int pendingKindX, pendingKindY;
+    private Integer pendingShape;
+    private int[] pendingCursor;
+
+    private void pending() {
+        synchronized (pendingLock) {
+            if (pendingPosted) return;
+            pendingPosted = true;
+        }
+        main.post(() -> {
+            Rect caret, window, clip;
+            boolean kind, drags;
+            int kindX, kindY;
+            Integer shape;
+            int[] cursor;
+            synchronized (pendingLock) {
+                pendingPosted = false;
+                caret = pendingCaret; window = pendingCaretWindow; clip = pendingClip;
+                kind = pendingKind; drags = pendingDrags; kindX = pendingKindX; kindY = pendingKindY;
+                shape = pendingShape; cursor = pendingCursor;
+                pendingCaret = pendingCaretWindow = pendingClip = null;
+                pendingKind = false; pendingShape = null; pendingCursor = null;
+            }
+            if (panel == null) return;
+            if (caret != null) panel.setCaret(caret, window);
+            if (kind) panel.setTouchKind(drags, kindX, kindY);
+            if (shape != null) panel.setPointerShape(shape);
+            if (cursor != null) panel.setCursor(cursor[0], cursor[1], cursor[2]);
+            if (clip != null) panel.setCursorClip(clip);
+        });
+    }
+
     @Override
     public void onCaret(Rect caret, Rect window) {
-        main.post(() -> {
-            if (panel != null) panel.setCaret(caret, window);
-        });
+        synchronized (pendingLock) { pendingCaret = caret; pendingCaretWindow = window; }
+        pending();
     }
 
     @Override
     public void onTouchKind(boolean drags, int x, int y) {
-        main.post(() -> {
-            if (panel != null) panel.setTouchKind(drags, x, y);
-        });
+        synchronized (pendingLock) { pendingKind = true; pendingDrags = drags; pendingKindX = x; pendingKindY = y; }
+        pending();
     }
 
     @Override
     public void onPointerShape(int shape) {
-        main.post(() -> {
-            if (panel != null) panel.setPointerShape(shape);
-        });
+        synchronized (pendingLock) { pendingShape = shape; }
+        pending();
     }
 
     @Override
     public void onCursor(int x, int y, int buttons) {
-        main.post(() -> {
-            if (panel != null) panel.setCursor(x, y, buttons);
-        });
+        synchronized (pendingLock) { pendingCursor = new int[] {x, y, buttons}; }
+        pending();
     }
 
     @Override
     public void onCursorClip(Rect clip) {
-        main.post(() -> {
-            if (panel != null) panel.setCursorClip(clip);
-        });
+        synchronized (pendingLock) { pendingClip = clip; }
+        pending();
     }
 
     @Override
@@ -1437,16 +1471,24 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     // ---- Small view helpers ----
 
     protected void showLog() {
-        StringBuilder sb = new StringBuilder();
-        File log = session.kernel.log();
-        try (FileInputStream in = new FileInputStream(log)) {
-            long skip = Math.max(0, log.length() - 16384);
-            in.skip(skip);
-            sb.append(Link.readAll(in));
-        } catch (IOException e) {
-            sb.append(e.getMessage());
-        }
-        TextView t = text(sb.toString(), 11, getColor(R.color.log_ink));
+        // Reading the log is file I/O: off the main thread, dialog back on it.
+        new Thread(() -> {
+            StringBuilder sb = new StringBuilder();
+            File log = session.kernel.log();
+            try (FileInputStream in = new FileInputStream(log)) {
+                long skip = Math.max(0, log.length() - 16384);
+                in.skip(skip);
+                sb.append(Link.readAll(in));
+            } catch (IOException e) {
+                sb.append(e.getMessage());
+            }
+            String said = sb.toString();
+            main.post(() -> { if (!isDestroyed()) showLogText(said); });
+        }, "pocketnt-log").start();
+    }
+
+    private void showLogText(String said) {
+        TextView t = text(said, 11, getColor(R.color.log_ink));
         t.setTypeface(android.graphics.Typeface.MONOSPACE);
         t.setTextIsSelectable(true);
         ScrollView s = new ScrollView(this);

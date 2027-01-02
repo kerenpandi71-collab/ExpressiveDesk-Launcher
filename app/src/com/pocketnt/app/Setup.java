@@ -617,6 +617,7 @@ final class Setup {
             boolean space = false, ok = false;
             Exception reason = null;
             try {
+                kernel.awaitWork();  // the old Windows has really stopped before its files go
                 work.run();
                 ok = true;
             } catch (InterruptedException e) {
