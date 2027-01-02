@@ -9,7 +9,7 @@ ExpressiveDesk Launcher is a modified PocketNT-based Android launcher. It uses P
 - Windows 11 ARM64 program launcher
 - Official Windows image setup and file picker
 - Touch, keyboard, mouse, display, and clipboard integration
-- PocketNT 0.6.1 engine updates, including graphics, game, program, and audio improvements
+- PocketNT 0.6.3 engine updates (hardware video decode, game mouse, Open with, battery beside clock, Electron/taskbar repairs), including graphics, game, program, and audio improvements
 - Persistent FPS overlay for the whole Windows desktop
 - On-screen virtual Xbox gamepad and keyboard improvements
 

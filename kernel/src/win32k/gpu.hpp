@@ -41,6 +41,7 @@ void gpu_direct_disable(u32 width, u32 height, u64 hwnd);
 bool gpu_direct_turn(u64 hwnd);  // one window at a time has its frames shown that way
 
 bool gpu_enabled();
+u64 gpu_dedicated_memory();
 u32 gpu_luid_low();
 u32 gpu_luid_high();
 void gpu_stats_add_memory(u32 pid, u64 dedicated, u64 shared, u64 committed);

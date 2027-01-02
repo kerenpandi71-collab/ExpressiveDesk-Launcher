@@ -161,6 +161,9 @@ static void failed(const char* text) {
     } else if ([line hasPrefix:@"y "]) {
         if (_awake) [NSProcessInfo.processInfo endActivity:_awake];
         _awake = [line isEqual:@"y 1"] ? [NSProcessInfo.processInfo beginActivityWithOptions:NSActivityIdleDisplaySleepDisabled | NSActivityUserInitiated reason:@"A program of Windows plays a video"] : nil;
+    } else if ([line hasPrefix:@"s menu"]) {
+        // Not from here: the menu stays until something is chosen, and the session has to be read meanwhile.
+        if (!g_test) [self performSelector:@selector(openMenu) withObject:nil afterDelay:0];
     } else if ([line hasPrefix:@"s open http://"] || [line hasPrefix:@"s open https://"]) {
         NSURL* u = [NSURL URLWithString:[line substringFromIndex:7]];
         if (u) [NSWorkspace.sharedWorkspace openURL:u];
@@ -249,8 +252,11 @@ static NSString* const kLatest = @"https://github.com/everettjf/PocketNT/release
 - (void)givePicture:(NSPasteboard*)b {
     NSData* d = [b dataForType:NSPasteboardTypePNG] ?: [b dataForType:NSPasteboardTypeTIFF];
     NSBitmapImageRep* from = d ? [NSBitmapImageRep imageRepWithData:d] : nil;
-    const NSInteger w = from.pixelsWide, h = from.pixelsHigh;
-    if (w <= 0 || h <= 0 || w * h > 4 << 20) return;
+    if (from.pixelsWide <= 0 || from.pixelsHigh <= 0) return;
+    // The kernel takes 12 MB, and 4096 pixels each way (valid_dib in kernel/src/win32k/clipboard.cpp). What has more, as the screenshot
+    // of a whole screen, is made smaller, as pictures are on the other way.
+    const double most = 3 << 20, W = (double)from.pixelsWide, H = (double)from.pixelsHigh, by = MAX(MAX(1, sqrt(W * H / most)), MAX(W, H) / 4096);
+    const NSInteger w = MAX(1, (NSInteger)(W / by)), h = MAX(1, (NSInteger)(H / by));
     NSBitmapImageRep* to = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:w pixelsHigh:h bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES
         isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:w * 4 bitsPerPixel:32];
     [NSGraphicsContext saveGraphicsState];
@@ -317,6 +323,17 @@ static NSString* const kLatest = @"https://github.com/everettjf/PocketNT/release
 - (void)restart:(id)sender { [self run:@[@"pntshell.exe", @"restart"]]; }
 - (void)printScreen:(id)sender { [self strike:@[@0x2C]]; }
 - (void)help:(id)sender { [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/everettjf/PocketNT/blob/main/docs/macos.md"]]; }
+
+// What the button with the three lines in Windows' taskbar opens: a window over the whole screen has no menu bar.
+- (void)openMenu {
+    NSMenu* m = [NSMenu new];
+    const BOOL full = (_window.styleMask & NSWindowStyleMaskFullScreen) != 0;
+    [m addItemWithTitle:full ? @"Leave Full Screen" : @"Enter Full Screen" action:@selector(toggleFullScreen:) keyEquivalent:@""].target = _window;
+    [m addItemWithTitle:@"Help" action:@selector(help:) keyEquivalent:@""].target = self;
+    [m addItem:NSMenuItem.separatorItem];
+    [m addItemWithTitle:@"Shut Down Windows and Quit" action:@selector(terminate:) keyEquivalent:@""];
+    [m popUpMenuPositioningItem:nil atLocation:NSEvent.mouseLocation inView:nil];
+}
 
 - (void)makeMenus {
     NSMenu* bar = [NSMenu new];

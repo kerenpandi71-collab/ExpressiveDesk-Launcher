@@ -49,8 +49,11 @@ final class Link {
         /** Whether a finger that moves drags what is at this place, or scrolls. */
         default void onTouchKind(boolean drags, int x, int y) { }
 
-        /** The pointer's shape, one of Windows' IDC_ numbers. */
+        /** The pointer's shape, one of Windows' IDC_ numbers; 1 is a program's own, which looks as onPointerPicture said. */
         default void onPointerShape(int shape) { }
+
+        /** What a program's own pointer looks like, the place in it that points, and how wide Windows' own ones are now. */
+        default void onPointerPicture(Bitmap picture, int x, int y, int unit) { }
 
         /** Where the pointer is now, in Windows pixels; buttons: 1 left, 2 right, 4 middle. */
         default void onCursor(int x, int y, int buttons) { }
@@ -113,7 +116,14 @@ final class Link {
     private int dpi;  // desktop only, zero to keep the current DPI
     private int width, height;  // of the display, 0 while nobody sees it
     // Lines go out in order on one thread, so a drag never overtakes the tap before it.
-    private final ExecutorService out = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ThreadPoolExecutor out = new java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0, java.util.concurrent.TimeUnit.MILLISECONDS,
+            new java.util.concurrent.LinkedBlockingQueue<>(), r -> {
+                Thread t = new Thread(r, "pocketnt-out");
+                t.setDaemon(true);
+                return t;
+            });
+    private volatile int queuedButtons = -1;  // buttons of the newest queued pointer line
     private volatile boolean open = true;
     private volatile boolean ended;
     private volatile LocalSocket socket;
@@ -391,6 +401,12 @@ final class Link {
             case 'q':
                 listener.onPointerShape(numbers(line)[0]);
                 break;
+            case 'r': {
+                String[] f = line.split(" ");
+                listener.onPointerPicture(picture(f[6], Integer.parseInt(f[4]), Integer.parseInt(f[5])),
+                        Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]));
+                break;
+            }
             case 'c': {
                 int[] v = numbers(line);
                 listener.onCursor(v[0], v[1], v[2]);
@@ -420,9 +436,7 @@ final class Link {
             case 'o': {
                 String[] f = line.split(" ");
                 int size = Integer.parseInt(f[2]);
-                int[] px = new int[size * size];
-                for (int i = 0; i < px.length; i++) px[i] = Integer.parseUnsignedInt(f[3].substring(i * 8, i * 8 + 8), 16);
-                listener.onIcon(Long.parseLong(f[1]), Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888));
+                listener.onIcon(Long.parseLong(f[1]), picture(f[3], size, size));
                 break;
             }
             case 'a':
@@ -451,6 +465,13 @@ final class Link {
                 break;
             default:
         }
+    }
+
+    /** A picture as the host writes it: eight digits a pixel. */
+    private static Bitmap picture(String hex, int width, int height) {
+        int[] px = new int[width * height];
+        for (int i = 0; i < px.length; i++) px[i] = Integer.parseUnsignedInt(hex.substring(i * 8, i * 8 + 8), 16);
+        return Bitmap.createBitmap(px, width, height, Bitmap.Config.ARGB_8888);
     }
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -509,7 +530,13 @@ final class Link {
             int second = (ringAt + 2) % ring.length;
             nextIdx = DRAWN.contains(ring[first]) && !DRAWN.contains(ring[second]) ? second : first;
             try {
-                while (DRAWN.contains(ring[nextIdx])) DRAWN.wait();
+                // Bounded: a busy main thread must not stall the link behind it (ANR).
+                long until = System.nanoTime() + 100_000_000L;
+                while (DRAWN.contains(ring[nextIdx])) {
+                    long left = (until - System.nanoTime()) / 1_000_000L;
+                    if (left <= 0) break;
+                    DRAWN.wait(left);
+                }
             } catch (InterruptedException e) {
                 if (fullRgba) send("g");
                 return;
@@ -668,6 +695,16 @@ final class Link {
 
     private void send(String line) {
         if (!open) return;
+        if (line.startsWith("m ")) {
+            // Pointer moves arrive faster than a busy host takes them. When the
+            // queue is already deep, a move with the same buttons as the newest
+            // queued one adds nothing the next move will not say: drop it, so
+            // input latency stays bounded instead of growing without limit.
+            String[] f = line.split(" ");
+            int buttons = f.length > 3 ? Integer.parseInt(f[3]) : 0;
+            if (buttons == queuedButtons && out.getQueue().size() > 32) return;
+            queuedButtons = buttons;
+        }
         out.execute(() -> {
             try {
                 synchronized (connected) {

@@ -33,6 +33,7 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
@@ -219,6 +220,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             panel.setStretched(savedStretch());
             panel.setZoomable(savedZoom());
             panel.setThreeFingerMenu(savedThreeFingerMenu());
+            panel.setFingerDraws(savedFingerDraws());
             screenKeys.read();
             panel.post(this::onSize);
         }
@@ -272,25 +274,22 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     private boolean held;  // a game turns its view with the mouse, which would stop at the edge of the screen
 
     private boolean wantsCapture() {
-        return getSharedPreferences("app", MODE_PRIVATE).getBoolean("capture", false);
+        return MouseCapture.wanted(this, held || isExternalOutputActive());
     }
 
     /** Android gives the pointer to one window that has the focus, and takes it back with the focus. */
     protected void matchCapture() {
         if (panel == null) return;
-        boolean on = (wantsCapture() || held || isExternalOutputActive()) && hasWindowFocus() && bar.getVisibility() != View.VISIBLE && hasMouse();
-        if (on && !panel.hasPointerCapture()) {
-            // From 17 on Android makes a mouse out of a trackpad, unless asked for its fingers.
-            if (Build.VERSION.SDK_INT >= 37) panel.requestPointerCapture(View.POINTER_CAPTURE_MODE_ABSOLUTE);
-            else panel.requestPointerCapture();
-        } else if (!on && panel.hasPointerCapture()) panel.releasePointerCapture();
+        boolean on = wantsCapture() && link() != null && bar.getVisibility() != View.VISIBLE;
+        MouseCapture.match(panel, on);
+        if (pointerSpeedButton != null)
+            pointerSpeedButton.setText(getString(R.string.pointer_speed, MouseCapture.speedPercent(this)));
         if (captureButton == null) return;
         final boolean keys = getSharedPreferences("app", MODE_PRIVATE).getBoolean("keys_windows", false);
         panel.keysForWindows(keys);
         keysButton.setVisibility(PanelView.hasKeyboard() ? View.VISIBLE : View.GONE);
         keysButton.setText(keys ? "\u2713 " + getString(R.string.bar_keys) : getString(R.string.bar_keys));
-        captureButton.setVisibility(hasMouse() ? View.VISIBLE : View.GONE);
-        captureButton.setText(wantsCapture() ? "\u2713 " + getString(R.string.bar_capture) : getString(R.string.bar_capture));
+        captureButton.setText(wantsCapture() ? "\u2713 " + getString(R.string.bar_capture_mouse) : getString(R.string.bar_capture_mouse));
     }
 
     /** Whether the desktop is currently projected onto an external display. */
@@ -320,28 +319,53 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         }
     };
 
-    private static boolean hasMouse() {
-        for (int id : InputDevice.getDeviceIds()) {
-            InputDevice d = InputDevice.getDevice(id);
-            // Once it is ours alone, a mouse is one with SOURCE_MOUSE_RELATIVE instead.
-            if (d != null && !d.isVirtual() && (d.supportsSource(InputDevice.SOURCE_MOUSE) || d.supportsSource(InputDevice.SOURCE_MOUSE_RELATIVE) || d.supportsSource(InputDevice.SOURCE_TOUCHPAD))) return true;
-        }
-        return false;
-    }
-
     protected void addCaptureButton() {
-        captureButton = barButton(R.string.bar_capture, R.drawable.ic_menu_capture, () -> {
+        captureButton = barButton(R.string.bar_capture_mouse, R.drawable.ic_menu_capture, () -> {
             boolean on = !wantsCapture();
-            getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("capture", on).apply();
+            MouseCapture.choose(this, on, held || isExternalOutputActive());
             matchCapture();
-            Toast.makeText(this, on ? R.string.capture_on : R.string.capture_off, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, on ? R.string.mouse_capture_on : R.string.capture_off, Toast.LENGTH_LONG).show();
         });
         keysButton = barButton(R.string.bar_keys, R.drawable.ic_menu_keyboard, () -> {
             final var settings = getSharedPreferences("app", MODE_PRIVATE);
             settings.edit().putBoolean("keys_windows", !settings.getBoolean("keys_windows", false)).apply();
             matchCapture();
         });
+        pointerSpeedButton = barButton(R.string.pointer_speed, R.drawable.ic_menu_mouse, this::showPointerSpeed);
         matchCapture();
+    }
+
+    private TextView pointerSpeedButton;
+
+    private void setPointerSpeed(int percent) {
+        getSharedPreferences("app", MODE_PRIVATE).edit().putInt(MouseCapture.SPEED_PREF, percent).apply();
+        matchCapture();
+    }
+
+    private void showPointerSpeed() {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(24), dp(12), dp(24), dp(8));
+        TextView value = text(getString(R.string.pointer_speed, MouseCapture.speedPercent(this)), 16, getColor(R.color.ink));
+        content.addView(value);
+        content.addView(text(getString(R.string.pointer_speed_description), 14, getColor(R.color.ink)));
+        SeekBar slider = new SeekBar(this);
+        slider.setMax((MouseCapture.MAX_SPEED - MouseCapture.MIN_SPEED) / 5);
+        slider.setProgress((MouseCapture.speedPercent(this) - MouseCapture.MIN_SPEED) / 5);
+        slider.setContentDescription(getString(R.string.pointer_speed_title));
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                value.setText(getString(R.string.pointer_speed, MouseCapture.MIN_SPEED + progress * 5));
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        content.addView(slider, new LinearLayout.LayoutParams(-1, -2));
+        new AlertDialog.Builder(this).setTitle(R.string.pointer_speed_title).setView(content)
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(R.string.pointer_speed_reset, (d, which) -> setPointerSpeed(MouseCapture.DEFAULT_SPEED))
+                .setPositiveButton(android.R.string.ok, (d, which) -> setPointerSpeed(MouseCapture.MIN_SPEED + slider.getProgress() * 5))
+                .show();
     }
 
     /** Game controllers are for Windows, but for while a menu of the app is open, which they can walk through. */
@@ -375,6 +399,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         }
         Gamepads pads = gamepads();
         if (pads != null && pads.key(e)) return true;
+        if (panel != null && panel.isShown() && bar.getVisibility() != View.VISIBLE && panel.backOfMouse(e)) return true;
         if (panel != null && panel.isShown() && !panel.hasFocus() && bar.getVisibility() != View.VISIBLE && PanelView.fromKeyboard(e))
             panel.requestFocus();
         return super.dispatchKeyEvent(e);
@@ -390,7 +415,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     protected static final String PREF_DISPLAY_SCALE = "display_scale_percent";
     protected static final String PREF_SMOOTH_ZOOM = "display_smooth_zoom", PREF_ZOOM = "display_zoom",
-            PREF_THREE_FINGER_MENU = "three_finger_menu";
+            PREF_THREE_FINGER_MENU = "three_finger_menu", PREF_FINGER_DRAWS = "finger_draws";
     protected static final String PREF_RES_SCALE = "display_res_percent";
     protected static final String PREF_RES_W = "display_res_w";
     protected static final String PREF_RES_H = "display_res_h";
@@ -419,6 +444,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     }
 
     /** Whether a three-finger tap toggles the menu bar. Disabled by default. */
+    protected boolean savedFingerDraws() {
+        return getSharedPreferences("app", MODE_PRIVATE).getBoolean(PREF_FINGER_DRAWS, false);
+    }
+
     protected boolean savedThreeFingerMenu() {
         return getSharedPreferences("app", MODE_PRIVATE).getBoolean(PREF_THREE_FINGER_MENU, false);
     }
@@ -632,6 +661,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         panel.setStretched(savedStretch());
         panel.setZoomable(savedZoom());
         panel.setThreeFingerMenu(savedThreeFingerMenu());
+        panel.setFingerDraws(savedFingerDraws());
         frame.addView(panel, new FrameLayout.LayoutParams(-1, -1));
         addExternalBar(frame);
         shortcuts = new LinearLayout(this);
@@ -1398,39 +1428,84 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         if (p != null) p.show(frame);
     }
 
+    // Host reports arrive at frame rate; one main-thread runnable per report flooded
+    // the input queue (ANR). Only the newest of each is kept, one runnable applies them.
+    private final Object pendingLock = new Object();
+    private boolean pendingPosted;
+    private Rect pendingCaret, pendingCaretWindow, pendingClip;
+    private boolean pendingKind, pendingDrags;
+    private int pendingKindX, pendingKindY;
+    private Integer pendingShape;
+    private int[] pendingCursor;
+    private Bitmap pendingPicture;
+    private int[] pendingPictureAt;
+
+    private void pending() {
+        synchronized (pendingLock) {
+            if (pendingPosted) return;
+            pendingPosted = true;
+        }
+        main.post(() -> {
+            Rect caret, window, clip;
+            boolean kind, drags;
+            int kindX, kindY;
+            Integer shape;
+            int[] cursor, pictureAt;
+            Bitmap picture;
+            synchronized (pendingLock) {
+                pendingPosted = false;
+                caret = pendingCaret; window = pendingCaretWindow; clip = pendingClip;
+                kind = pendingKind; drags = pendingDrags; kindX = pendingKindX; kindY = pendingKindY;
+                shape = pendingShape; cursor = pendingCursor;
+                picture = pendingPicture; pictureAt = pendingPictureAt;
+                pendingCaret = pendingCaretWindow = pendingClip = null;
+                pendingKind = false; pendingShape = null; pendingCursor = null;
+                pendingPicture = null; pendingPictureAt = null;
+            }
+            if (panel == null) return;
+            if (caret != null) panel.setCaret(caret, window);
+            if (kind) panel.setTouchKind(drags, kindX, kindY);
+            if (shape != null) panel.setPointerShape(shape);
+            if (picture != null) panel.setPointerPicture(picture, pictureAt[0], pictureAt[1], pictureAt[2]);
+            if (cursor != null) panel.setCursor(cursor[0], cursor[1], cursor[2]);
+            if (clip != null) panel.setCursorClip(clip);
+        });
+    }
+
     @Override
     public void onCaret(Rect caret, Rect window) {
-        main.post(() -> {
-            if (panel != null) panel.setCaret(caret, window);
-        });
+        synchronized (pendingLock) { pendingCaret = caret; pendingCaretWindow = window; }
+        pending();
     }
 
     @Override
     public void onTouchKind(boolean drags, int x, int y) {
-        main.post(() -> {
-            if (panel != null) panel.setTouchKind(drags, x, y);
-        });
+        synchronized (pendingLock) { pendingKind = true; pendingDrags = drags; pendingKindX = x; pendingKindY = y; }
+        pending();
     }
 
     @Override
     public void onPointerShape(int shape) {
-        main.post(() -> {
-            if (panel != null) panel.setPointerShape(shape);
-        });
+        synchronized (pendingLock) { pendingShape = shape; }
+        pending();
+    }
+
+    @Override
+    public void onPointerPicture(Bitmap picture, int x, int y, int unit) {
+        synchronized (pendingLock) { pendingPicture = picture; pendingPictureAt = new int[] {x, y, unit}; }
+        pending();
     }
 
     @Override
     public void onCursor(int x, int y, int buttons) {
-        main.post(() -> {
-            if (panel != null) panel.setCursor(x, y, buttons);
-        });
+        synchronized (pendingLock) { pendingCursor = new int[] {x, y, buttons}; }
+        pending();
     }
 
     @Override
     public void onCursorClip(Rect clip) {
-        main.post(() -> {
-            if (panel != null) panel.setCursorClip(clip);
-        });
+        synchronized (pendingLock) { pendingClip = clip; }
+        pending();
     }
 
     @Override
@@ -1450,16 +1525,24 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     // ---- Small view helpers ----
 
     protected void showLog() {
-        StringBuilder sb = new StringBuilder();
-        File log = session.kernel.log();
-        try (FileInputStream in = new FileInputStream(log)) {
-            long skip = Math.max(0, log.length() - 16384);
-            in.skip(skip);
-            sb.append(Link.readAll(in));
-        } catch (IOException e) {
-            sb.append(e.getMessage());
-        }
-        TextView t = text(sb.toString(), 11, getColor(R.color.log_ink));
+        // Reading the log is file I/O: off the main thread, dialog back on it.
+        new Thread(() -> {
+            StringBuilder sb = new StringBuilder();
+            File log = session.kernel.log();
+            try (FileInputStream in = new FileInputStream(log)) {
+                long skip = Math.max(0, log.length() - 16384);
+                in.skip(skip);
+                sb.append(Link.readAll(in));
+            } catch (IOException e) {
+                sb.append(e.getMessage());
+            }
+            String said = sb.toString();
+            main.post(() -> { if (!isDestroyed()) showLogText(said); });
+        }, "pocketnt-log").start();
+    }
+
+    private void showLogText(String said) {
+        TextView t = text(said, 11, getColor(R.color.log_ink));
         t.setTypeface(android.graphics.Typeface.MONOSPACE);
         t.setTextIsSelectable(true);
         ScrollView s = new ScrollView(this);

@@ -125,8 +125,7 @@ final class Session implements Link.Listener {
         if (running()) return;
         if (link != null) link.close();
         link = null;
-        kernel.killStrays();
-        windows.clear();
+        windows.clear();  // stray kernels are ended on the kernel thread, before the new one starts
         icons.clear();
         frontWindow = 0;
         shellThere = false;
@@ -490,6 +489,13 @@ final class Session implements Link.Listener {
         external.onPointerShape(shape);
         MainActivity d = desktop;
         if (d != null) d.onPointerShape(shape);
+    }
+
+    @Override
+    public void onPointerPicture(Bitmap picture, int x, int y, int unit) {
+        external.onPointerPicture(picture, x, y, unit);
+        MainActivity d = desktop;
+        if (d != null) d.onPointerPicture(picture, x, y, unit);
     }
 
     @Override

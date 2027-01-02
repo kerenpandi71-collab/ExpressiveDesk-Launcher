@@ -242,21 +242,16 @@ std::string exception_of(const ExceptionRecord& r) {
 }
 
 // A program that gives up, by abort() or a fast fail, often does so because of an exception. Its record is still on the stack.
-// In a 32-bit program the last handler has gone back over it by then, and it is below the stack's end.
+// In a 32-bit program the last handler has gone back over it by then, and it is below the stack's end. So it is in an x64 program that
+// handled it nowhere: ntdll ends it from where the thread began, and all that it had called is below.
 std::string on_the_stack(ucontext_t* uc, u32 status) {
     auto& as = AddressSpace::get();
     const u64 top = (g_wow ? stack_of_32(uc) : uc_sp(uc)) & ~7ull, from = g_wow && top > 0x8000 ? top - 0x4000 : top;
-    bool there = false;
-    for (u64 at = from; from && at < top + 0x10000; at += g_wow ? 4 : 8) {
-        if (at == from || !(at & 0xFFF)) there = as.readable(at, 8);
-        if (!there) {
-            if (at >= top) break;
-            continue;
-        }
+    auto look = [&](u64 at) -> std::string {
         const u32 code = *gp<u32>(at);
-        if (at < top && code != status) continue;  // may be from long ago
-        if (code != status && code != 0xE06D7363 && code != 0xE0434352 && code != 0xC0000005 && code != 0xE0000008 && code != 0xC06D007E && code != 0xC06D007F && code != 0xC00000FD) continue;
-        if (!as.readable(at, 0x98) || *gp<u32>(at + 4) > 0xFF) continue;
+        if (at < top && code != status) return {};  // may be from long ago
+        if (code != status && code != 0xE06D7363 && code != 0xE0434352 && code != 0xC0000005 && code != 0xE0000008 && code != 0xC06D007E && code != 0xC06D007F && code != 0xC00000FD) return {};
+        if (!as.readable(at, 0x98) || *gp<u32>(at + 4) > 0xFF) return {};
         u64 p[15] = {}, where;
         u32 n;
         if (g_wow) {
@@ -267,10 +262,27 @@ std::string on_the_stack(ucontext_t* uc, u32 status) {
             if (n <= 15) std::memcpy(p, gp<u64>(at) + 4, n * 8);
         }
         MemInfo m;
-        if (n > 15 || (code == 0xC0000005 && n != 2)) continue;
-        if (code != 0xC0000005 && (where < 0x10000 || where >= as.limit() || !as.query(where & ~0xFFFull, m) || !(m.Protect & 0xF0))) continue;
-        if (code == 0xE06D7363 && (n < 3 || (p[0] & 0xFFFFFFF0) != 0x19930520)) continue;
+        if (n > 15 || (code == 0xC0000005 && n != 2)) return {};
+        if (code != 0xC0000005 && (where < 0x10000 || where >= as.limit() || !as.query(where & ~0xFFFull, m) || !(m.Protect & 0xF0))) return {};
+        if (code == 0xE06D7363 && (n < 3 || (p[0] & 0xFFFFFFF0) != 0x19930520)) return {};
         return exception_of(code, where, p, n, g_wow) + (at < top ? "\n  called from " + stack_calls(at, 32) : "");
+    };
+    bool there = false;
+    for (u64 at = from; from && at < top + 0x10000; at += g_wow ? 4 : 8) {
+        if (at == from || !(at & 0xFFF)) there = as.readable(at, 8);
+        if (!there) {
+            if (at >= top) break;
+            continue;
+        }
+        if (std::string s = look(at); !s.empty()) return s;
+    }
+    if ((g_ec || !kArm) && !g_wow && t_self && t_self->teb) {  // the highest is the program's own: the others are copies, or older
+        const u64 end = std::max(*gp<u64>(t_self->teb + 0x10), top - std::min<u64>(top, 1 << 20));  // NT_TIB::StackLimit
+        for (u64 at = top - 8; at >= end && at < top; at -= 8) {
+            if (at == top - 8 || (at & 0xFFF) == 0xFF8) there = as.readable(at & ~0xFFFull, 0x1000);
+            if (!there) break;
+            if (std::string s = look(at); !s.empty()) return s;
+        }
     }
     return {};
 }
@@ -416,12 +428,14 @@ void crash_ends(ucontext_t* uc, const char* how, u32 status, const ExceptionReco
     if (rec) s += " " + exception_of(*rec);
     else s += ", status " + number(status);
     s += "\n  called from " + callers(uc);
-    if (!rec || rec->ExceptionCode == st::BREAKPOINT)
-        if (const std::string e = on_the_stack(uc, status); !e.empty()) s += "\n  because of " + e;
+    std::string why, last;
+    if (!rec || rec->ExceptionCode == st::BREAKPOINT) why = on_the_stack(uc, status);
     if (!rec && p.cell) {
         ke::Guard g;
-        if (!p.cell->last_exception.empty()) s += "\n  its last exception: " + std::string(p.cell->last_exception.data(), p.cell->last_exception.size());
+        last.assign(p.cell->last_exception.data(), p.cell->last_exception.size());
     }
+    if (!why.empty() && !last.starts_with(why.substr(0, why.find('\n')))) s += "\n  because of " + why;
+    if (!last.empty()) s += "\n  its last exception: " + last;
     s += forget_translation(uc, rec);
     std::snprintf(b, sizeof b, "\n  %zu threads, the program has %ld MB, ", live_thread_count(), resident(getpid()));
     write_down(s + b + memory());
